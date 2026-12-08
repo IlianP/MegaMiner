@@ -426,8 +426,27 @@ export class World {
   }
 
   // Block in eine leere Zelle setzen (Einsturz, Meteorit). Gibt false zurück, wenn dort kein Platz ist.
+  // Nächste freie Stelle (für den Fall, dass etwas in einem Block landet)
+  freeSpot(x, z) {
+    const i0 = clamp(ci(x), 0, W - 1), j0 = clamp(cj(z), 0, H - 1);
+    for (let r = 0; r < 40; r++) {
+      let best = -1, bd = Infinity;
+      for (let j = Math.max(0, j0 - r); j <= Math.min(H - 1, j0 + r); j++) for (let i = Math.max(0, i0 - r); i <= Math.min(W - 1, i0 + r); i++) {
+        if (Math.max(Math.abs(i - i0), Math.abs(j - j0)) !== r) continue;
+        const idx = j * W + i;
+        if (this.type[idx] !== T.EMPTY || this.zone[idx] === ZONE.OUT) continue;
+        const d = (cx(i) - x) ** 2 + (cz(j) - z) ** 2;
+        if (d < bd) { bd = d; best = idx; }
+      }
+      if (best >= 0) return this.cellPos(best);
+    }
+    return { x: LAYOUT.spawn.x, z: LAYOUT.spawn.z };
+  }
+
   spawnBlock(x, z, type) {
     const idx = this.idxAt(x, z);
+    const rig = this.game.rig;
+    if (rig && Math.abs(x - rig.pos.x) < 1.9 && Math.abs(z - rig.pos.z) < 1.9) return false;
     if (idx < 0 || this.slot[idx] < 0 || this.type[idx] !== T.EMPTY || this.floor[idx] === 1) return false;
     this.type[idx] = type; this.hp[idx] = this.ores[type].hp;
     this.growing.set(idx, 0);

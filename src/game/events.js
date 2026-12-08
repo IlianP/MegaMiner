@@ -138,7 +138,7 @@ export class Events {
     const zn = w.zoneAt(x, z);
     if (zn !== ZONE.A && zn !== ZONE.B) return;
     g.audio.play('meteor', { vol: 0.5, pitch: 0.8 + Math.random() * 0.5 });
-    g.hazards.zone(x, z, r, delay, g.scaledDamage(10), {
+    g.hazards.zone(x, z, r, delay, g.scaledDamage(16), {
       color, quiet: true,
       onImpact: (ix, iz) => {
         const zz = w.zoneAt(ix, iz);
@@ -187,7 +187,7 @@ export class Events {
           this.hazT = hz.geyser * k * rand(0.8, 1.2);
           for (let i = 0; i < 2; i++) {
             const p = ahead(rand(2, 6), 5);
-            g.hazards.zone(p.x, p.z, 1.7, 1.25 + i * 0.3, g.scaledDamage(11), { color: 0xff7a1a, linger: 1.4, quiet: i > 0, onImpact: (x, z) => { g.audio.play('geyser', { vol: 0.8 }); for (let q = 0; q < 14; q++) g.fx.ember(x + (Math.random() - 0.5), 0.3, z + (Math.random() - 0.5), 0xffa23a, 9); } });
+            g.hazards.zone(p.x, p.z, 1.7, 1.25 + i * 0.3, g.scaledDamage(17), { color: 0xff7a1a, linger: 1.4, quiet: i > 0, onImpact: (x, z) => { g.audio.play('geyser', { vol: 0.8 }); for (let q = 0; q < 14; q++) g.fx.ember(x + (Math.random() - 0.5), 0.3, z + (Math.random() - 0.5), 0xffa23a, 9); } });
           }
         } else if (hz.icicle) { this.hazT = hz.icicle * k * rand(0.8, 1.2); for (let i = 0; i < 4; i++) { const p = ahead(rand(0, 5), 7); this._fall(p.x, p.z, 1.1, 1.05 + i * 0.18, 0x49b6ff); } }
         else if (hz.meteor) { this.hazT = hz.meteor * k * rand(0.8, 1.2); for (let i = 0; i < 2; i++) { const p = ahead(rand(1, 6), 7); this._fall(p.x, p.z, 1.8, 1.4 + i * 0.35, 0xff45ee); } }

@@ -161,5 +161,5 @@ export class Pickups {
 
   coinValueOnGround() { const P = this.coin; let v = 0; for (let i = 0; i < P.n; i++) if (P.state[i] !== FREE) v += P.value[i]; return v; }
 
-  clear() { this.ore.clear(); this.coin.clear(); }
+  clear() { this.ore.clear(); this.coin.clear(); if (this.game.rig) this.game.rig.reserved = 0; }
 }

@@ -263,6 +263,14 @@ export class Boss {
     const dh = Math.hypot(this.x - A.x, this.z - A.z);
     if (dh > A.r - this.r - 0.5) { const k = (A.r - this.r - 0.5) / dh; this.x = A.x + (this.x - A.x) * k; this.z = A.z + (this.z - A.z) * k; }
 
+    // Wer die Arena verlässt, gibt dem Boss Zeit, sich zu erholen
+    const away = Math.hypot(rig.pos.x - A.x, rig.pos.z - A.z) > A.r + 4;
+    this.awayT = away ? (this.awayT || 0) + dt : 0;
+    if (this.awayT > 5 && g.diff.bossRegen > 0 && this.hp < this.maxHp) {
+      this.hp = Math.min(this.maxHp, this.hp + this.maxHp * g.diff.bossRegen * dt);
+      g.hud.bossBar(true, null, clamp(this.hp / this.maxHp, 0, 1));
+    }
+
     this.timer -= dt;
     if (this.timer <= 0 && !this.charging) {
       const P = this.cfg.patterns;
@@ -275,7 +283,7 @@ export class Boss {
 
   _run(p, rig) {
     const g = this.game, hz = g.hazards, A = LAYOUT.arena;
-    const dmg = g.scaledDamage(16), shotDmg = g.scaledDamage(9);
+    const dmg = g.scaledDamage(20), shotDmg = g.scaledDamage(11);
     const more = 1 + this.phase * 0.35;
     const rx = rig.pos.x, rz = rig.pos.z;
     const inArena = (x, z) => { const d = Math.hypot(x - A.x, z - A.z); if (d > A.r - 1) { const k = (A.r - 1) / d; return [A.x + (x - A.x) * k, A.z + (z - A.z) * k]; } return [x, z]; };

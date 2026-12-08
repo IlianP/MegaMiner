@@ -9,7 +9,8 @@ export function installDebug(app, params) {
   game.on((type, data) => {
     log.counts[type] = (log.counts[type] || 0) + 1;
     if (!(type in log.first)) log.first[type] = game.playTime;
-    if (type === 'event') log.events.push({ type: data, at: game.playTime });
+    if (type === 'event') log.events.push({ type: data, at: game.playTime, calm: game.playTime - game.fightTime });
+    if (type === 'bossStart' || type === 'bossDead') log.events.push({ type: 'boss', at: game.playTime, calm: game.playTime - game.fightTime });
     if (type === 'arrived' || type === 'bossDead' || type === 'world') log.worlds.push({ type, world: game.worldIndex, at: game.profile.stats.time, wt: game.wstats ? game.wstats.time : 0, drill: game.profile.levels.drill });
   });
 

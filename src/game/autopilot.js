@@ -21,28 +21,35 @@ export class Autopilot {
     this.healing = false; this.unloading = false; this.shopping = false;
     this.stuckT = 0; this.sideT = 0; this.sideX = 0; this.sideZ = 0;
     this.mode = '';
+    this.setbacks = 0;
+    game.on((type) => { if (type === 'destroyed') this.setbacks++; else if (type === 'world') this.setbacks = 0; });
+    this.clumsy = false;             // weicht nicht aus und stellt sich Gegnern nicht (zum Prüfen der Gefahr)
   }
 
   // ---------- Entscheiden ----------
+  // Kaufregel wie ein umsichtiger Spieler: Bohrer zuerst, die anderen Aufrüstungen bleiben dicht dahinter.
   _wantPad() {
     const g = this.g, prof = g.profile, q = g.quest, base = g.base;
     const left = (pad) => base.padCost(pad) - (prof.paid[pad.u.id] || 0);
-    let questPad = null;
-    if (q && q.t === 'upgrade' && prof.levels[q.id] < q.level) questPad = base.pads.find((p) => p.u.id === q.id);
-    if (questPad && prof.coins >= left(questPad)) return questPad;
-    const limit = questPad ? left(questPad) * 0.3 : Infinity;
-    const drill = prof.levels.drill, cap = 6 + 5 * g.worldIndex;
+    const lag = (id) => (id === 'cargo' ? 1 : 2);
+    let questPad = null, goalLv = 0;
+    if (q && q.t === 'upgrade' && prof.levels[q.id] < q.level) { questPad = base.pads.find((p) => p.u.id === q.id); goalLv = q.level; }
+    // Nach Niederlagen rüstet er weiter auf, so wie es ein Spieler täte
+    const drill = prof.levels.drill, cap = 6 + 5 * g.worldIndex + this.setbacks;
     let best = null, bs = Infinity;
     for (const pad of base.pads) {
       if (pad === questPad) continue;
       const id = pad.u.id, lv = prof.levels[id], l = left(pad);
-      if (l > prof.coins || l > limit) continue;
+      if (l > prof.coins) continue;
       if (id === 'drill') { if (lv >= cap) continue; }
-      else if (lv >= drill + (id === 'cargo' ? 1 : 0)) continue;
+      else if (questPad) { if (lv >= goalLv - lag(id)) continue; }
+      else if (lv >= drill + 1 - lag(id)) continue;
       const s = l * WEIGHT[id];
       if (s < bs) { bs = s; best = pad; }
     }
-    return best;
+    if (best) return best;
+    if (questPad && prof.coins >= left(questPad)) return questPad;
+    return null;
   }
 
   // Was die Fracht ungefähr einbringt
@@ -69,7 +76,7 @@ export class Autopilot {
 
     // Gegner in der Nähe: zudrehen und fräsen (von vorn sind sie harmlos)
     const e = g.enemies.nearest(x, z, inFight ? 4.5 : 7);
-    if (e && dBase > LAYOUT.baseR + 1) return G(e.x, e.z, 'enemy', 0, true);
+    if (e && !this.clumsy && dBase > LAYOUT.baseR + 1) return G(e.x, e.z, 'enemy', 0, true);
 
     // Abladen
     const worth = this._cargoWorth(), need = this._questNeed();
@@ -242,7 +249,7 @@ export class Autopilot {
 
     // Warnmarkierungen ausweichen
     const th = g.hazards.threat(x, z);
-    if (th) {
+    if (th && !this.clumsy) {
       const tm = Math.hypot(th.x, th.z) || 1;
       mx = mx * 0.3 + (th.x / tm); mz = mz * 0.3 + (th.z / tm);
       m = Math.hypot(mx, mz) || 1; mx /= m; mz /= m; mag = 1;

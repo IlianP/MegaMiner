@@ -254,7 +254,7 @@ export class Base {
         const cost = this.padCost(pad);
         const paid = prof.paid[pad.u.id] || 0;
         const left = cost - paid;
-        if (prof.coins >= 1 && left > 0) {
+        if (prof.coins > 0 && left > 0) {
           pad.rate = Math.min(cost * 1.6, pad.rate + cost * dt * 2.2);
           const pay = Math.min(left, prof.coins, Math.max(1, pad.rate * dt));
           prof.coins -= pay; prof.paid[pad.u.id] = paid + pay;

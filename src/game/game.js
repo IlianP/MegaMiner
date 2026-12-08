@@ -20,7 +20,7 @@ export class Game {
   constructor({ gfx, audio, input, hud, profile }) {
     this.gfx = gfx; this.audio = audio; this.input = input; this.hud = hud; this.profile = profile;
     hud.game = this;
-    this.time = 0; this.playTime = 0;
+    this.time = 0; this.playTime = 0; this.fightTime = 0;
     this.state = 'idle';            // idle | play | seq
     this.buffs = { coins: 0, magnet: 0, turbo: 0 };
     this.combo = 0; this.comboT = 0; this.comboStep = 0;
@@ -106,6 +106,7 @@ export class Game {
     const prof = this.profile, w = this.worldIndex;
     switch (q.t) {
       case 'mine': case 'mineOre': case 'deliver': case 'kill': return this.qn >= q.n;
+      case 'combo': return this.combo >= q.n;
       case 'upgrade': return prof.levels[q.id] >= q.level;
       case 'reach': { const z = this.world.zoneAt(this.rig.pos.x, this.rig.pos.z); return z === ZONE.B || z === ZONE.ARENA || prof.gate[w]; }
       case 'keys': return prof.keys[w].length >= q.n;
@@ -135,6 +136,7 @@ export class Game {
     if (!q) return null;
     if (q.n && (q.t === 'mine' || q.t === 'mineOre' || q.t === 'deliver' || q.t === 'kill')) return [Math.min(this.qn, q.n), q.n];
     if (q.t === 'keys') return [prof.keys[w].length, q.n];
+    if (q.t === 'combo') return [Math.min(this.combo, q.n), q.n];
     if (q.t === 'upgrade') return [prof.levels[q.id], q.level];
     return null;
   }
@@ -152,6 +154,7 @@ export class Game {
     switch (q.t) {
       case 'mine': return oreNear(minable);
       case 'mineOre': return oreNear((ty) => ty === q.ore);
+      case 'combo': return oreNear((ty) => ty === T.A || ty === T.GOLD) || oreNear(minable);
       case 'deliver': return rig.cargoCount > 0 ? drop : oreNear(minable);
       case 'upgrade': {
         const pad = this.base.pads.find((p) => p.u.id === q.id);
@@ -411,6 +414,7 @@ export class Game {
     }
     if (this.state !== 'play') { this.logicMs = 0; return; }
     this.playTime += dt;
+    if (this.boss.active) this.fightTime += dt;
     this.profile.stats.time += dt; this.wstats.time += dt;
 
     if (this.auto) { const a = this.auto.think(dt); mx = a.x; mz = a.z; action = a.action; }

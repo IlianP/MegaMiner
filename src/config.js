@@ -26,34 +26,36 @@ export const ZONE = { BASE: 0, A: 1, WALL: 2, B: 3, ARENA: 4, OUT: 5 };
 // Skalierung je Welt: Werte ×6, Härte passend zu +5 Bohrerstufen.
 export const DRILL_GROWTH = 1.18;
 export const LEVELS_PER_WORLD = 5;
-export const valueScale = (w) => Math.pow(6, w);
+export const VALUE_PER_WORLD = 4.15;
+export const valueScale = (w) => Math.pow(VALUE_PER_WORLD, w);
 export const hpScale = (w) => Math.pow(DRILL_GROWTH, LEVELS_PER_WORLD * w);
 export const dmgScale = (w) => Math.pow(1.12, LEVELS_PER_WORLD * w);
 
 export const UPGRADES = [
-  { id: 'drill', icon: '⛏', name: { de: 'Bohrer', en: 'Drill' }, base: 60, growth: 1.43,
+  { id: 'drill', icon: '⛏', name: { de: 'Bohrer', en: 'Drill' }, base: 140, growth: 1.45,
     desc: { de: 'Mehr Bohrkraft', en: 'More drill power' } },
-  { id: 'speed', icon: '⚙', name: { de: 'Motor', en: 'Engine' }, base: 70, growth: 1.43,
+  { id: 'speed', icon: '⚙', name: { de: 'Motor', en: 'Engine' }, base: 155, growth: 1.45,
     desc: { de: 'Höheres Tempo', en: 'Higher speed' } },
-  { id: 'cargo', icon: '▣', name: { de: 'Laderaum', en: 'Cargo' }, base: 50, growth: 1.43,
+  { id: 'cargo', icon: '▣', name: { de: 'Laderaum', en: 'Cargo' }, base: 115, growth: 1.45,
     desc: { de: 'Mehr Fracht', en: 'More cargo' } },
-  { id: 'magnet', icon: '∩', name: { de: 'Magnet', en: 'Magnet' }, base: 45, growth: 1.43,
+  { id: 'magnet', icon: '∩', name: { de: 'Magnet', en: 'Magnet' }, base: 105, growth: 1.45,
     desc: { de: 'Größere Reichweite', en: 'Longer reach' } },
-  { id: 'armor', icon: '♥', name: { de: 'Panzerung', en: 'Armor' }, base: 60, growth: 1.43,
+  { id: 'armor', icon: '♥', name: { de: 'Panzerung', en: 'Armor' }, base: 140, growth: 1.45,
     desc: { de: 'Mehr Leben', en: 'More health' } },
-  { id: 'smelter', icon: '♨', name: { de: 'Schmelze', en: 'Smelter' }, base: 80, growth: 1.43,
+  { id: 'smelter', icon: '♨', name: { de: 'Schmelze', en: 'Smelter' }, base: 180, growth: 1.45,
     desc: { de: 'Schneller, mehr Ertrag', en: 'Faster, better yield' } },
 ];
 
 export const STATS = {
   dps: (L) => 10 * Math.pow(DRILL_GROWTH, L - 1),
-  speed: (L) => 6.6 * (1 + Math.min(1, 0.04 * (L - 1))),
-  cargo: (L) => Math.round(60 * Math.pow(1.1, L - 1)),
+  speed: (L) => 6.6 * (1 + Math.min(0.75, 0.03 * (L - 1))),
+  cargo: (L) => Math.round(60 * Math.pow(1.085, L - 1)),
   magnet: (L) => Math.min(9, 2.8 + 0.22 * (L - 1)),
   hp: (L) => Math.round(100 * Math.pow(1.12, L - 1)),
   smeltRate: (L) => 9 * Math.pow(1.13, L - 1),
   smeltBonus: (L) => 1 + 0.03 * (L - 1),
-  cost: (u, L) => nice(u.base * Math.pow(u.growth, L - 1)),
+  // Der allererste Kauf jeder Sorte ist günstig, damit die Schleife in der ersten Minute einmal ganz durchläuft.
+  cost: (u, L) => nice(u.base * Math.pow(u.growth, L - 1) * (L === 1 ? 0.4 : 1)),
 };
 
 // Aussehen des Bohrers je Stufenbereich
@@ -75,9 +77,9 @@ export const MODULES = {
 };
 
 export const DIFFICULTY = {
-  easy: { name: { de: 'Entspannt', en: 'Relaxed' }, hp: 0.6, dmg: 0.5, count: 0.6, loseCargo: 0, loseCoins: 0, bossHeal: 0, coinBonus: 1 },
-  normal: { name: { de: 'Normal', en: 'Normal' }, hp: 1, dmg: 1, count: 1, loseCargo: 1, loseCoins: 0, bossHeal: 0.2, coinBonus: 1 },
-  hard: { name: { de: 'Hart', en: 'Hard' }, hp: 1.5, dmg: 1.6, count: 1.4, loseCargo: 1, loseCoins: 0.1, bossHeal: 1, coinBonus: 1.25 },
+  easy: { name: { de: 'Entspannt', en: 'Relaxed' }, hp: 0.6, dmg: 0.5, count: 0.6, loseCargo: 0, loseCoins: 0, bossHeal: 0, bossRegen: 0, coinBonus: 1 },
+  normal: { name: { de: 'Normal', en: 'Normal' }, hp: 1, dmg: 1, count: 1, loseCargo: 1, loseCoins: 0, bossHeal: 0.2, bossRegen: 0.004, coinBonus: 1 },
+  hard: { name: { de: 'Hart', en: 'Hard' }, hp: 1.5, dmg: 1.6, count: 1.4, loseCargo: 1, loseCoins: 0.1, bossHeal: 0.5, bossRegen: 0.012, coinBonus: 1.25 },
 };
 
 export const TUNING = {
@@ -101,9 +103,9 @@ export const TUNING = {
 
 // Gegner-Grundwerte (Welt 1, Normal)
 export const ENEMY = {
-  chaser: { hp: 14, speed: 3.3, dmg: 8, r: 0.55, coins: 4, aggro: 11 },
-  shooter: { hp: 10, speed: 2.3, dmg: 7, r: 0.5, coins: 6, aggro: 13, range: 8.5, cooldown: 2.4, shotSpeed: 6.5 },
-  charger: { hp: 26, speed: 2.0, dmg: 14, r: 0.7, coins: 10, aggro: 11, dash: 15, windup: 0.9, dashLen: 13 },
+  chaser: { hp: 14, speed: 3.3, dmg: 12, r: 0.55, coins: 4, aggro: 11 },
+  shooter: { hp: 10, speed: 2.3, dmg: 11, r: 0.5, coins: 6, aggro: 13, range: 8.5, cooldown: 2.4, shotSpeed: 6.5 },
+  charger: { hp: 26, speed: 2.0, dmg: 22, r: 0.7, coins: 10, aggro: 11, dash: 15, windup: 0.9, dashLen: 13 },
 };
 
 const ore = (de, en, color, mat, hp, value, minLevel, glow = 0, metal = 0.1, top = 0.35) => ({ name: { de, en }, color, mat, hp, value, minLevel, glow, metal, top });
@@ -113,8 +115,8 @@ function oresFor(w, a, b, c, wall) {
   const mk = (o, hp, val, min) => ({ ...o, hp: hp * h, value: nice(val * v), minLevel: Math.max(1, min + L) });
   const list = [];
   list[T.A] = mk(a, 2.5, 1, w === 0 ? 1 : -1);
-  list[T.B] = mk(b, 8, 3, 1);
-  list[T.C] = mk(c, 20, 5, 4);
+  list[T.B] = mk(b, 6, 2.5, 1);
+  list[T.C] = mk(c, 13, 4, 4);
   list[T.WALL] = { ...mk(wall, 32, 0, 3), value: 0, top: 0.6 };
   list[T.BEDROCK] = { name: { de: 'Urgestein', en: 'Bedrock' }, color: wall.bedrock, mat: 'rock', hp: Infinity, value: 0, minLevel: 999, glow: 0, metal: 0.05, top: 0.7 };
   list[T.KEY] = { name: { de: 'Schlüsselstein', en: 'Keystone' }, color: 0x3df5d0, mat: 'crystal', hp: 60 * h, value: 0, minLevel: Math.max(1, 4 + L), glow: 1.0, metal: 0.2, top: 1 };
@@ -143,7 +145,7 @@ export const WORLDS = [
     budget: { a: 2, b: 5 },
     keys: [{ a: 2.5, r: 19.5 }, { a: 0.4, r: 33.5 }, { a: 4.4, r: 33.5 }],
     relics: [{ a: 4.0, r: 21.5 }, { a: 1.9, r: 36 }, { a: 5.6, r: 37 }],
-    boss: { id: 'warden', name: N('Torwächter', 'Gate Warden'), color: 0x8a5a44, glow: 0xffa040, hp: 700, r: 2.5, move: 'static',
+    boss: { id: 'warden', name: N('Torwächter', 'Gate Warden'), color: 0x8a5a44, glow: 0xffa040, hp: 1200, r: 2.5, move: 'static',
       patterns: [{ t: 'slam', n: 3, r: 2.2, delay: 1.1, spread: 3.5 }, { t: 'summon', kind: 'chaser', n: 3 }, { t: 'ring', n: 8, r: 1.7, d: 5, waves: 2, delay: 1.0 }] },
     module: 'saws', transition: 'lift',
   },
@@ -164,7 +166,7 @@ export const WORLDS = [
     budget: { a: 3, b: 6 },
     keys: [{ a: 5.3, r: 19.5 }, { a: 2.9, r: 33.5 }, { a: 0.9, r: 34 }],
     relics: [{ a: 1.3, r: 21 }, { a: 4.2, r: 36.5 }, { a: 3.5, r: 30 }],
-    boss: { id: 'queen', name: N('Geodenkönigin', 'Geode Queen'), color: 0x6a3bd6, glow: 0xd9a0ff, hp: 760, r: 2.6, move: 'static',
+    boss: { id: 'queen', name: N('Geodenkönigin', 'Geode Queen'), color: 0x6a3bd6, glow: 0xd9a0ff, hp: 1400, r: 2.6, move: 'static',
       patterns: [{ t: 'spiral', arms: 3, shots: 9, gap: 0.22 }, { t: 'lines', n: 5, len: 11, w: 1.5, delay: 1.0 }, { t: 'summon', kind: 'shooter', n: 2 }, { t: 'slam', n: 4, r: 2, delay: 1.0, spread: 4 }] },
     module: 'laser', transition: 'lift',
   },
@@ -185,7 +187,7 @@ export const WORLDS = [
     budget: { a: 3, b: 6 },
     keys: [{ a: 1.2, r: 19.5 }, { a: 3.6, r: 33.5 }, { a: 5.6, r: 33.5 }],
     relics: [{ a: 3.1, r: 21.5 }, { a: 0.3, r: 36 }, { a: 2.2, r: 31 }],
-    boss: { id: 'wyrm', name: N('Magmawurm', 'Magma Wyrm'), color: 0xb5341a, glow: 0xffb040, hp: 820, r: 2.3, move: 'burrow',
+    boss: { id: 'wyrm', name: N('Magmawurm', 'Magma Wyrm'), color: 0xb5341a, glow: 0xffb040, hp: 1600, r: 2.3, move: 'burrow',
       patterns: [{ t: 'burrow', r: 3, delay: 1.2 }, { t: 'pools', n: 4, r: 2, delay: 0.9, linger: 4, spread: 5 }, { t: 'burst', n: 12 }, { t: 'summon', kind: 'chaser', n: 3 }] },
     module: 'afterburner', transition: 'eruption',
   },
@@ -206,7 +208,7 @@ export const WORLDS = [
     budget: { a: 3, b: 6 },
     keys: [{ a: 3.9, r: 19.5 }, { a: 0.7, r: 33.5 }, { a: 2.6, r: 34 }],
     relics: [{ a: 0.2, r: 21 }, { a: 5.0, r: 36 }, { a: 1.6, r: 30.5 }],
-    boss: { id: 'titan', name: N('Eistitan', 'Ice Titan'), color: 0x9cc9ee, glow: 0x7ff0ff, hp: 880, r: 2.6, move: 'walker',
+    boss: { id: 'titan', name: N('Eistitan', 'Ice Titan'), color: 0x9cc9ee, glow: 0x7ff0ff, hp: 1800, r: 2.6, move: 'walker',
       patterns: [{ t: 'rain', n: 14, r: 1.5, delay: 1.0, dur: 3 }, { t: 'charge', len: 16, w: 3.2, delay: 1.1 }, { t: 'burst', n: 14 }, { t: 'summon', kind: 'shooter', n: 2 }] },
     module: 'shield', transition: 'rocket',
   },
@@ -228,32 +230,42 @@ export const WORLDS = [
     budget: { a: 4, b: 7 },
     keys: [{ a: 0.6, r: 19.5 }, { a: 2.3, r: 33.5 }, { a: 4.8, r: 33.5 }],
     relics: [{ a: 5.2, r: 21 }, { a: 3.3, r: 36 }, { a: 1.1, r: 30 }],
-    boss: { id: 'core', name: N('Kernwächter', 'Core Warden'), color: 0x3a4466, glow: 0x7dff3a, hp: 1000, r: 2.8, move: 'static', pylons: 3,
+    boss: { id: 'core', name: N('Kernwächter', 'Core Warden'), color: 0x3a4466, glow: 0x7dff3a, hp: 1700, r: 2.8, move: 'static', pylons: 3,
       patterns: [{ t: 'spiral', arms: 4, shots: 12, gap: 0.18 }, { t: 'slam', n: 5, r: 2.1, delay: 0.95, spread: 4.5 }, { t: 'lines', n: 6, len: 12, w: 1.4, delay: 0.95 }, { t: 'summon', kind: 'chaser', n: 4 }, { t: 'rain', n: 16, r: 1.5, delay: 0.95, dur: 3 }] },
     module: 'core', transition: 'credits',
   },
 ];
 
-// Zielkette je Welt. Welt 1 enthält zusätzlich die Einführung.
+// Zielkette je Welt. Welt 1 enthält zusätzlich die Einführung. Bohrer-Ziele wechseln sich mit Aufgaben ab,
+// damit nie lange dasselbe Ziel in der Anzeige steht.
 export function questsFor(w) {
   const L = LEVELS_PER_WORLD * w;
-  const W = WORLDS[w];
+  const W = WORLDS[w], A = W.ores[T.A].name, B = W.ores[T.B].name;
   const q = [];
+  const up = (lv, de, en) => q.push({ t: 'upgrade', id: 'drill', level: lv, text: N(`Bohrer auf Stufe ${lv} ${de}`, `Drill to level ${lv} ${en}`) });
+  const ore = (ty, name, n) => q.push({ t: 'mineOre', ore: ty, n, text: N(`Baue ${n} ${name.de} ab`, `Mine ${n} ${name.en}`) });
   if (w === 0) {
     q.push({ t: 'mine', n: 20, text: N('Fräse dich durch 20 Blöcke', 'Drill through 20 blocks') });
     q.push({ t: 'deliver', n: 15, text: N('Bring das Erz zur Schmelze', 'Take the ore to the smelter') });
     q.push({ t: 'upgrade', id: 'drill', level: 2, text: N('Kaufe ein Bohrer-Upgrade', 'Buy a drill upgrade') });
-    q.push({ t: 'upgrade', id: 'drill', level: 3, text: N('Bohrer auf Stufe 3 für die Wand', 'Drill to level 3 for the wall') });
+    ore(T.B, B, 30);
+    up(3, 'für die Wand', 'for the wall');
   } else {
-    q.push({ t: 'mineOre', ore: T.A, n: 60, text: N(`Baue 60 ${W.ores[T.A].name.de} ab`, `Mine 60 ${W.ores[T.A].name.en}`) });
-    q.push({ t: 'upgrade', id: 'drill', level: 3 + L, text: N(`Bohrer auf Stufe ${3 + L} für die Wand`, `Drill to level ${3 + L} for the wall`) });
+    ore(T.A, A, 80 + 30 * w);
+    up(1 + L, `für ${B.de}`, `for ${B.en}`);
+    ore(T.B, B, 40 + 10 * w);
+    up(2 + L, 'für mehr Kraft', 'for more power');
+    q.push({ t: 'combo', n: 30 + 10 * w, text: N(`Schaffe eine ${30 + 10 * w}er-Combo`, `Reach a ${30 + 10 * w} combo`) });
+    up(3 + L, 'für die Wand', 'for the wall');
   }
   q.push({ t: 'reach', zone: ZONE.B, text: N('Durchbrich die Wand', 'Break through the wall') });
-  q.push({ t: 'kill', n: 4 + w, text: N(`Besiege ${4 + w} Gegner`, `Defeat ${4 + w} enemies`) });
-  q.push({ t: 'upgrade', id: 'drill', level: 4 + L, text: N(`Bohrer auf Stufe ${4 + L} für die Schlüsselsteine`, `Drill to level ${4 + L} for the keystones`) });
+  q.push({ t: 'kill', n: 6 + 2 * w, text: N(`Besiege ${6 + 2 * w} Gegner`, `Defeat ${6 + 2 * w} enemies`) });
+  if (w === 0) q.push({ t: 'combo', n: 30, text: N('Schaffe eine 30er-Combo', 'Reach a 30 combo') });
+  up(4 + L, 'für die Schlüsselsteine', 'for the keystones');
   q.push({ t: 'keys', n: 3, text: N('Hole 3 Schlüsselsteine', 'Collect 3 keystones') });
+  up(5 + L, 'für den Boss', 'for the boss');
   q.push({ t: 'gate', text: N('Öffne das Tor zur Arena', 'Open the gate to the arena') });
   q.push({ t: 'boss', text: N(`Besiege: ${W.boss.name.de}`, `Defeat: ${W.boss.name.en}`) });
-  q.push({ t: 'lift', text: w === 4 ? N('Fahre zum Lift – geschafft!', 'Drive to the lift – done!') : w === 3 ? N('Fahre zur Rakete', 'Drive to the rocket') : N('Fahre zum Lift', 'Drive to the lift') });
+  q.push({ t: 'lift', text: w === 4 ? N('Fahre zur Rakete – geschafft!', 'Drive to the rocket – done!') : w === 3 ? N('Fahre zur Rakete', 'Drive to the rocket') : N('Fahre zum Lift', 'Drive to the lift') });
   return q;
 }

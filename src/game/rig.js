@@ -325,6 +325,10 @@ export class Rig {
     this.speedNow = dt > 0 ? moved / dt : 0;
     // was die Kollision geschluckt hat, auch aus der Geschwindigkeit nehmen
     if (dt > 0) { this.vel.x = lerp(this.vel.x, (this.pos.x - px) / dt, 0.5); this.vel.z = lerp(this.vel.z, (this.pos.z - pz) / dt, 0.5); }
+    // Sicherung: Tempo deckeln und den Rover nie in einem Block oder außerhalb der Karte lassen
+    const vmax = top * 1.25 + 9, vnow = Math.hypot(this.vel.x, this.vel.z);
+    if (vnow > vmax) { this.vel.x *= vmax / vnow; this.vel.z *= vmax / vnow; }
+    if (world.solidAt(this.pos.x, this.pos.z)) { const f = world.freeSpot(this.pos.x, this.pos.z); this.pos.x = f.x; this.pos.z = f.z; this.vel.x = this.vel.z = 0; }
 
     // Bohren
     const dr = this.drillR * (turbo ? TUNING.turboRadius : 1);
@@ -357,7 +361,7 @@ export class Rig {
     // Gelände: Lava verletzt
     if (world.floorAt(this.pos.x, this.pos.z) === 1 && !turbo) {
       this.lavaT -= dt;
-      if (this.lavaT <= 0) { this.lavaT = 0.5; if (this.hurt(g.scaledDamage(5))) g.audio.play('geyser', { vol: 0.5, pitch: 1.4 }); }
+      if (this.lavaT <= 0) { this.lavaT = 0.5; if (this.hurt(g.scaledDamage(8))) g.audio.play('geyser', { vol: 0.5, pitch: 1.4 }); }
       if (Math.random() < dt * 20) g.fx.ember(this.pos.x + (Math.random() - 0.5), 0.2, this.pos.z + (Math.random() - 0.5), 0xff8a2a, 3);
     } else this.lavaT = Math.min(this.lavaT, 0.15);
 
