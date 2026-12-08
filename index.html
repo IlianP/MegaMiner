@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#141a26">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="MegaMiner – fräse dich mit dem Bohr-Rover durch fünf Welten. Spielbar im Browser auf Desktop und Handy.">
+  <title>MegaMiner</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23141a26'/%3E%3Cpath fill='%23ffb21a' d='M4 3h16l-2.2 6H6.2z M7 11h10l-1.8 5H8.8z M9.6 18h4.8L12 23z'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div id="app">
+    <canvas id="game" aria-label="MegaMiner"></canvas>
+    <div id="fx-layer"></div>
+
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-left">
+          <div id="quest" class="panel">
+            <div class="q-head"><span class="q-label" id="quest-label"></span><span id="quest-prog"></span></div>
+            <div id="quest-text"></div>
+            <div class="q-bar"><i id="quest-bar"></i></div>
+          </div>
+          <div class="meters">
+            <div class="meter hp" title="HP"><span class="m-ico" id="hp-ico"></span><div class="m-bar"><i id="hp-bar"></i></div><span class="m-txt" id="hp-txt"></span></div>
+            <div class="meter cargo"><span class="m-ico" id="cargo-ico"></span><div class="m-bar"><i id="cargo-bar"></i></div><span class="m-txt" id="cargo-txt"></span></div>
+          </div>
+          <div class="chips"><div id="keys" class="chip hidden"></div><div id="mods" class="chip hidden"></div><div id="buffs"></div></div>
+        </div>
+        <div class="hud-right">
+          <div id="coins" class="panel pill"><span id="coin-ico"></span><b id="coins-n">0</b></div>
+          <div class="hud-btns">
+            <button id="btn-mute" class="icon-btn" aria-label="Ton"></button>
+            <button id="btn-pause" class="icon-btn" aria-label="Pause"></button>
+          </div>
+        </div>
+      </div>
+      <div id="boss" class="hidden"><span id="boss-name"></span><div class="boss-bar"><i id="boss-bar"></i></div></div>
+      <div id="banner"></div>
+      <div id="event-chip" class="hidden"><span id="event-name"></span><div><i id="event-bar"></i></div></div>
+      <div id="toasts"></div>
+      <div id="combo"><b id="combo-n"></b><span id="combo-shout"></span></div>
+      <div id="arrow" class="hidden"><i></i><span id="arrow-d"></span></div>
+      <button id="btn-turbo" aria-label="Turbo"><span class="t-ring"></span><span class="t-in"><span id="turbo-ico"></span><b id="turbo-label"></b><small id="turbo-key"></small></span></button>
+      <div id="hint"></div>
+      <div id="hurt"></div>
+    </div>
+
+    <div id="stick"><div class="knob"></div></div>
+
+    <div id="overlay" class="hidden"></div>
+    <div id="travel" class="hidden"></div>
+    <div id="boot">MegaMiner …</div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
