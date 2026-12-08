@@ -1,0 +1,2 @@
+project: megaminer
+code: MM
