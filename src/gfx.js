@@ -130,7 +130,7 @@ export class Gfx {
     this.fog.color.set(p.fog);
     this.hemi.color.set(p.hemiSky); this.hemi.groundColor.set(p.hemiGround); this.hemi.intensity = p.hemi;
     this.sun.color.set(p.sun); this.sun.intensity = p.sunI;
-    this.spot.intensity = W.dark > 0 ? 260 * W.dark : 0;
+    this.spot.intensity = W.dark > 0 ? 170 * W.dark : 0;
     this.glow.color.set(p.accent);
     this.baseGlow = W.dark > 0 ? 6 * W.dark : 0;
     this.glow.intensity = this.baseGlow;

@@ -9,6 +9,9 @@ const ci = (x) => Math.floor(x - ox);
 const cj = (z) => Math.floor(z - oz);
 const cx = (i) => ox + i + 0.5;
 const cz = (j) => oz + j + 0.5;
+// Die Kauffelder ragen über den Basiskreis hinaus: auch dort steht kein Gestein.
+const PAD_X = Math.max(...LAYOUT.pads.map((p) => Math.abs(p.x))) + 2.1, PAD_Z = LAYOUT.pads[0].z;
+const inPadStrip = (x, z) => Math.abs(x) < PAD_X && z > PAD_Z - 2.6 && z < PAD_Z + 2.6;
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -58,7 +61,7 @@ export class World {
       const h = hash2(i, j, seed + 3);
       if (da < A.r) { zone = ZONE.ARENA; }
       else if (corr && z > G.z0 && z < G.z1) { zone = ZONE.B; if (!gateOpen) { type = T.GATE; this.gateCells.push(idx); } }
-      else if (d < LAYOUT.baseR) { zone = ZONE.BASE; render = false; }
+      else if (d < LAYOUT.baseR || inPadStrip(x, z)) { zone = ZONE.BASE; render = false; }
       else if (r < LAYOUT.zoneA) {
         zone = ZONE.A;
         const cave = fbm(x * 0.16 + 50, z * 0.16, seed + 1);

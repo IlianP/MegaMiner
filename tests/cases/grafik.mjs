@@ -1,7 +1,109 @@
-// Grafik: V2, V4, V5, V6 (V1, V3, V8 werden über die Bildschirmfotos belegt)
+// Grafik: V1–V6 und V8 (V1 und V3 zusätzlich über die Bildschirmfotos, V7 nur am echten Gerät)
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { openGame, ok, sleep } from '../lib.mjs';
 
+// wartet, bis nach einem Eingriff wieder echte Bilder gezeichnet wurden
+async function frames(page, n = 4) {
+  await page.evaluate(() => { __mm.app.external = false; window.__frames = 0; });
+  await page.waitForFunction((n) => (window.__frames = (window.__frames || 0) + 1) > n, n, { polling: 'raf', timeout: 30000 });
+}
+
+const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
+
 export default [
+  {
+    id: 'V1', name: '3D mit Schatten, eigener Beleuchtung und Nebel je Welt; „Hoch“ mit Leuchteffekt',
+    async run(env) {
+      const rows = {};
+      for (const q of ['high', 'med', 'low']) {
+        const g = await openGame(env, { query: `debug=1&fresh=1&q=${q}&lang=de`, start: true });
+        rows[q] = await g.page.evaluate(async () => {
+          const gfx = __mm.gfx, hex = (c) => c.getHexString(), out = { worlds: [] };
+          for (let w = 0; w < 5; w++) {
+            __mm.world(w); await __mm.run(0.3);
+            out.worlds.push({ fog: hex(gfx.fog.color), sun: hex(gfx.sun.color), sky: hex(gfx.hemi.color), ground: hex(gfx.hemi.groundColor), sunI: +gfx.sun.intensity.toFixed(2), dark: gfx.worldDark });
+          }
+          out.shadows = gfx.renderer.shadowMap.enabled && gfx.sun.castShadow;
+          out.bloom = !!gfx._composer && !!gfx.bloom && gfx.bloom.strength > 0;
+          out.casters = 0; out.receivers = 0;
+          gfx.scene.traverse((o) => { if (o.isMesh && o.castShadow) out.casters++; if (o.isMesh && o.receiveShadow) out.receivers++; });
+          out.perspective = gfx.camera.isPerspectiveCamera === true;
+          return out;
+        });
+        await g.close();
+      }
+      const h = rows.high;
+      ok(h.perspective, 'keine perspektivische 3D-Kamera');
+      ok(h.shadows && rows.med.shadows, 'Schatten sind auf „Hoch“/„Mittel“ aus');
+      ok(h.casters >= 3 && h.receivers >= 1, `zu wenige Schattenwerfer (${h.casters}) oder -empfänger (${h.receivers})`);
+      ok(h.bloom, 'Leuchteffekt fehlt auf „Hoch“');
+      ok(!rows.med.bloom && !rows.low.bloom, 'Leuchteffekt läuft auch auf „Mittel“ oder „Niedrig“');
+      ok(new Set(h.worlds.map((w) => w.fog)).size === 5, `Nebelfarben nicht je Welt eigen: ${h.worlds.map((w) => w.fog).join(', ')}`);
+      ok(new Set(h.worlds.map((w) => `${w.sun}/${w.sky}/${w.ground}/${w.sunI}`)).size === 5, 'Beleuchtung nicht je Welt eigen');
+      return `Schatten auf „Mittel“ und „Hoch“ (${h.casters} Schattenwerfer), Leuchteffekt nur auf „Hoch“; Nebel je Welt #${h.worlds.map((w) => w.fog).join(' #')}; Sonnenlicht je Welt #${h.worlds.map((w) => w.sun).join(' #')}`;
+    },
+  },
+  {
+    id: 'V3', name: 'Bohrer mit fünf Aussehensstufen; Ladung und Module am Rover sichtbar',
+    async run(env) {
+      const g = await openGame(env, { query: 'debug=1&fresh=1&q=high&lang=de', start: true });
+      const page = g.page;
+      await page.evaluate(() => { __mm.god(true); __mm.calm(true); __mm.gfx.userZoom = 0.8; __mm.game.profile.modules.length = 0; __mm.game.rig.setCargo(0, 0, []); });
+      const shot = async (name) => {
+        await page.evaluate(async () => { __mm.tp(1.5, 4.5, 2.3); await __mm.run(0.4); });
+        await frames(page);
+        const p = await page.evaluate(() => ({ x: __mm.input._rig.x, y: __mm.input._rig.y }));
+        const x = Math.max(0, Math.min(1280 - 440, p.x - 220)), y = Math.max(0, Math.min(720 - 360, p.y - 210));
+        await page.screenshot({ path: `${env.out}/${name}.png`, clip: { x, y, width: 440, height: 360 } });
+      };
+      const tiers = [];
+      for (const L of [1, 6, 11, 16, 21]) {
+        tiers.push(await page.evaluate((L) => {
+          __mm.levels({ drill: L });
+          const r = __mm.game.rig, px = r.drillMat.map.image.getContext('2d').getImageData(2, 2, 1, 1).data;
+          return { L, tier: r.tier, scale: +r.drillGroup.scale.x.toFixed(2), glow: +r.drillMat.emissiveIntensity.toFixed(2), color: [px[0], px[1], px[2]].join(',') };
+        }, L));
+        await shot(`v3-bohrer-${tiers.length}`);
+      }
+      ok(tiers.map((x) => x.tier).join() === '0,1,2,3,4', `Stufen: ${tiers.map((x) => x.tier).join()}`);
+      ok(new Set(tiers.map((x) => x.color)).size === 5 && new Set(tiers.map((x) => x.scale)).size === 5, `Farbe oder Größe nicht je Stufe eigen: ${JSON.stringify(tiers)}`);
+      // Ladung: leer, halb, voll
+      const cargo = await page.evaluate(() => {
+        const r = __mm.game.rig, out = [];
+        for (const f of [0, 0.5, 1]) { const n = Math.round(r.capacity * f); r.setCargo(n, n * 3, Array(n).fill(0xffc533)); out.push(r.stackShown); }
+        return out;
+      });
+      ok(cargo[0] === 0 && cargo[1] > 0 && cargo[2] > cargo[1], `sichtbare Ladung leer/halb/voll: ${cargo.join('/')}`);
+      // Module: ohne keines sichtbar, mit allen jedes sichtbar
+      const mods = await page.evaluate(async () => {
+        const r = __mm.game.rig, prof = __mm.game.profile;
+        const vis = () => ({ saws: r.saws.every((s) => s.visible), laser: r.laserMesh.visible, afterburner: r.flames.every((f) => f.visible), shield: r.shieldMesh.visible, core: r.coreMesh.visible });
+        r.recalc(); await __mm.run(0.2); const none = vis();
+        prof.modules.push('saws', 'laser', 'afterburner', 'shield', 'core'); r.recalc(); r.shieldUp = true; await __mm.run(0.2);
+        return { none, all: vis() };
+      });
+      await shot('v3-module-ladung');
+      await g.close();
+      const off = Object.entries(mods.none).filter(([, v]) => v).map(([k]) => k), on = Object.entries(mods.all).filter(([, v]) => !v).map(([k]) => k);
+      ok(off.length === 0, `ohne Modul trotzdem sichtbar: ${off.join(', ')}`);
+      ok(on.length === 0, `Modul am Rover nicht sichtbar: ${on.join(', ')}`);
+      return `Bohrerstufen bei Stufe 1/6/11/16/21: Größe ${tiers.map((x) => x.scale).join('/')}, fünf Farben; Ladung leer/halb/voll zeigt ${cargo.join('/')} Würfel; alle fünf Module am Rover sichtbar`;
+    },
+  },
+  {
+    id: 'V8', name: 'Keine fremden Grafiken, Marken oder Figuren',
+    async run(env) {
+      // Alles entsteht im Code: ausgeliefert und im Quelltext liegen keine Bild-, Ton- oder Schriftdateien, nichts wird nachgeladen
+      const media = /\.(png|jpe?g|gif|webp|avif|svg|ico|mp3|ogg|wav|m4a|woff2?|ttf|otf|glb|gltf|obj|fbx)$/i;
+      const found = [...files(join(env.root, 'dist')), ...files(join(env.root, 'src')), ...files(join(env.root, 'public'))].filter((f) => media.test(f));
+      ok(found.length === 0, `Mediendateien gefunden: ${found.join(', ')}`);
+      const code = files(join(env.root, 'src')).filter((f) => /\.(js|css)$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n') + readFileSync(join(env.root, 'index.html'), 'utf8');
+      const urls = [...code.matchAll(/https?:\/\/[^\s'"`)<]+/g)].map((m) => m[0]).filter((u) => !/^http:\/\/www\.w3\.org\//.test(u));
+      ok(urls.length === 0, `Verweise auf fremde Adressen: ${[...new Set(urls)].join(', ')}`);
+      return 'keine Bild-, Ton-, Schrift- oder Modelldateien im Quelltext und in der Auslieferung, keine Verweise auf fremde Adressen; Formen, Texturen und Klänge entstehen im Code';
+    },
+  },
   {
     id: 'V2', name: 'Blockbruch erzeugt Trümmer und Staub, Münzen fliegen zur Anzeige',
     async run(env) {
