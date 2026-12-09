@@ -1,7 +1,7 @@
 // Autopilot: spielt das Spiel über dieselbe Eingabe wie ein Mensch (Richtung + Turbo).
 // Dient den Tests und dem Abstimmen der Spielwerte. Er sieht nur, was auch der Spieler sieht:
 // das aktuelle Ziel, die Blöcke, Gegner und Warnmarkierungen.
-import { GRID, LAYOUT, T, TUNING } from '../config.js';
+import { GRID, LAYOUT, T, TUNING, worldTier } from '../config.js';
 import { cx, cz, ci, cj } from './world.js';
 
 const W = GRID.W, H = GRID.H, N = W * H;
@@ -47,7 +47,7 @@ export class Autopilot {
     let questPad = null, goalLv = 0;
     if (q && q.t === 'upgrade' && prof.levels[q.id] < q.level) { questPad = base.pads.find((p) => p.u.id === q.id); goalLv = q.level; }
     // Nach Niederlagen rüstet er weiter auf, so wie es ein Spieler täte
-    const drill = prof.levels.drill, cap = Math.max(6 + 5 * g.worldIndex + this.setbacks, this.needUp ? this.upGoal : 0);
+    const drill = prof.levels.drill, cap = Math.max(6 + 5 * worldTier(g.worldIndex) + this.setbacks, this.needUp ? this.upGoal : 0);
     let best = null, bs = Infinity;
     for (const pad of base.pads) {
       if (pad === questPad) continue;

@@ -1,7 +1,8 @@
 // Erfolge: werden aus dem Spielstand berechnet, freigeschaltete merkt sich der Spielstand (für die Meldung im Spiel).
 const N = (de, en) => ({ de, en });
 const relics = (p) => p.relics.reduce((n, r) => n + r.length, 0);
-const worlds = (p) => p.done.filter(Boolean).length;
+// Welten zählen über alle Durchgänge: „Neues Spiel+“ setzt nur die laufende Runde zurück
+export const worlds = (p) => p.done.filter(Boolean).length + 5 * (p.ngPlus || 0);
 
 // id, Name, Beschreibung, aktueller Wert, Ziel
 export const ACHIEVEMENTS = [
@@ -21,12 +22,13 @@ export const ACHIEVEMENTS = [
   { id: 'n1', name: N('Noch eine Runde', 'One more round'), text: N('Starte „Neues Spiel+“', 'Start “New Game+”'), val: (p) => p.ngPlus, goal: 1 },
 ];
 
-export const achieved = (a, p) => a.val(p) >= a.goal;
+// Einmal erreicht bleibt erreicht, auch wenn der Wert später wieder sinkt
+export const achieved = (a, p) => (Array.isArray(p.ach) && p.ach.includes(a.id)) || a.val(p) >= a.goal;
 
 // Liefert neu erreichte Erfolge und trägt sie im Spielstand ein
 export function checkAchievements(p) {
   if (!Array.isArray(p.ach)) p.ach = [];
   const out = [];
-  for (const a of ACHIEVEMENTS) if (!p.ach.includes(a.id) && achieved(a, p)) { p.ach.push(a.id); out.push(a); }
+  for (const a of ACHIEVEMENTS) if (!p.ach.includes(a.id) && a.val(p) >= a.goal) { p.ach.push(a.id); out.push(a); }
   return out;
 }

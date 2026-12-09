@@ -84,8 +84,7 @@ export class Boss {
     const A = LAYOUT.arena;
     this.x = A.x; this.z = A.z; this.y = 0; this.r = this.cfg.r;
     this.home = { x: A.x, z: A.z };
-    const ng = 1 + this.game.profile.ngPlus * 0.8;
-    this.maxHp = this.cfg.hp * hpScale(index) * this.game.diff.hp * ng;
+    this.maxHp = this.cfg.hp * hpScale(index) * this.game.diff.hp;
     this.hp = this.maxHp;
     this.state = defeated ? 'dead' : 'sleep';
     this.mesh.visible = !defeated;
