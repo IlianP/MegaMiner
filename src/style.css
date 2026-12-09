@@ -273,6 +273,11 @@ input[type=range] { flex: 1; height: 48px; min-height: 48px; accent-color: var(-
 #tilt .btn { width: auto; min-width: max-content; margin: 0; padding: 0.55em 0.9em; font-size: 0.95em; white-space: nowrap; }
 #tilt .x { background: none; border: 0; color: var(--dim); font-size: 1.3em; padding: 0.2em 0.45em; min-width: 2em; min-height: 2em; cursor: pointer; }
 @keyframes tiltIn { from { opacity: 0; transform: translate(-50%, -0.8em); } }
-.slot .btn.icon { flex: 0 0 auto; min-width: 3.2em; }
+.slot-head { align-items: center; gap: 0.5em; min-height: 3em; }
+.slot-head b { flex: 1 1 auto; }
+.slot .btn.icon { flex: 0 0 auto; min-width: 3em; min-height: 3em; padding: 0.3em; margin: 0; }
+.slot .btn.icon.warn { min-width: max-content; padding-inline: 0.7em; }
+.linky { display: block; min-height: 48px; min-width: 48px; margin: 0.3em auto 0; background: none; border: 0; color: var(--dim); font: inherit; font-size: 0.78em; text-decoration: underline; opacity: 0.7; cursor: pointer; padding: 0.4em 0.8em; }
+textarea.diag { display: block; width: 100%; height: 7em; margin-top: 0.5em; font-size: 0.7em; background: rgba(0, 0, 0, 0.4); color: #cfe; border: 1px solid var(--line); border-radius: 0.6em; padding: 0.5em; }
 .slot .btn.icon svg { width: 1.6em; height: 1.6em; }
 @media (orientation: landscape) and (max-height: 520px) { #shop { top: auto; bottom: calc(var(--sab) + 0.6em); left: calc(var(--sal) + 0.8em); transform: none; width: min(46vw, 20em); } }

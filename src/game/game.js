@@ -1,5 +1,5 @@
 // Das Spiel: hält alle Systeme zusammen, führt Ziele, Combo, Münzen, Weltwechsel und Speichern.
-import { WORLDS, LAYOUT, T, ZONE, TUNING, DIFFICULTY, MODULES, STATS, UPGRADES, questsFor, dmgScale, valueScale } from '../config.js';
+import { WORLDS, LAYOUT, T, ZONE, TUNING, DIFFICULTY, MODULES, STATS, UPGRADES, questsFor, dmgScale, valueScale, setCycle, worldTier } from '../config.js';
 import { clamp } from '../util.js';
 import { t, L } from '../i18n.js';
 import { saveProfile } from '../save.js';
@@ -61,6 +61,7 @@ export class Game {
     this.fx.clear(); this.pickups.clear(); this.hazards.clear(); this.enemies.clear();
     this.hud.bossBar(false);
     this.worldIndex = index; prof.world = index;
+    setCycle(prof.ngPlus);
     const cfg = WORLDS[index];
     this.gfx.applyWorld(cfg);
     this.dustColor = cfg.pal.ground2;
@@ -317,7 +318,7 @@ export class Game {
   coinValue(v) {
     const prof = this.profile;
     let relics = 0; for (const r of prof.relics) relics += r.length;
-    return v * this.diff.coinBonus * (1 + relics * TUNING.relicBonus) * (this.buffs.coins > 0 ? 2 : 1) * (1 + prof.ngPlus * 0.5);
+    return v * this.diff.coinBonus * (1 + relics * TUNING.relicBonus) * (this.buffs.coins > 0 ? 2 : 1);
   }
 
   addCoins(v, x, z, silent) {
@@ -332,7 +333,7 @@ export class Game {
     this.emit('coins', v);
   }
 
-  scaledDamage(base) { return base * dmgScale(this.worldIndex) * this.diff.dmg * (1 + this.profile.ngPlus * 0.8); }
+  scaledDamage(base) { return base * dmgScale(this.worldIndex) * this.diff.dmg; }
 
   collideSolids(pos, r) {
     for (const s of this.base.solids) this._push(pos, r, s.x, s.z, s.r);
@@ -385,7 +386,7 @@ export class Game {
 
   startNgPlus() {
     const prof = this.profile;
-    prof.ngPlus++;
+    prof.ngPlus++; prof.ngHard = true;
     prof.done = [false, false, false, false, false];
     prof.quest = [0, 0, 0, 0, 0]; prof.questN = 0;
     prof.keys = [[], [], [], [], []]; prof.gate = [false, false, false, false, false];

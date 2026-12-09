@@ -10,6 +10,7 @@ import { Game } from './game/game.js';
 import { Autopilot } from './game/autopilot.js';
 import { loadProfile, saveProfile, clearProfile, defaultProfile, setActiveSlot } from './save.js';
 import { initLang, setLang, t, L } from './i18n.js';
+import { WORLDS, T, setCycle } from './config.js';
 import { installDebug } from './debug.js';
 
 const params = new URLSearchParams(location.search);
@@ -88,7 +89,8 @@ function boot() {
     // Wird von den Menüs gemeldet
     onMenu(open, kind) {
       input.menu = open;
-      if (open) { app.setPaused(kind === 'pause' || kind === 'map'); input.enabled = false; }
+      // Solange ein Menü über dem laufenden Spiel liegt, steht die Zeit (auch in Erfolgen, Vision und Einstellungen)
+      if (open) { app.setPaused(kind === 'pause' || kind === 'map' || game.state === 'play'); input.enabled = false; }
       else { input.enabled = game.state === 'play'; }
     },
 
@@ -102,7 +104,9 @@ function boot() {
       input.enabled = true;
       app.hasSave = true;
       audio.play('worldIntro', { world: game.worldIndex });
-      hud.banner(L(game.worldCfg.name), 'good');
+      // Der Hinweis zur umgestellten Runde ersetzt einmalig den Weltnamen und bleibt länger stehen
+      if (app.ngNote) { app.ngNote = false; hud.banner(t('ngHardNote'), 'good'); hud._bannerT = 7; }
+      else hud.banner(L(game.worldCfg.name), 'good');
       game.save();
     },
 
@@ -139,6 +143,22 @@ function boot() {
       game.loadWorld(0, {});
       app.startGame();
       if (slot >= 0) hud.toast(t('newSlotNote', slot + 1), 'good');
+    },
+
+    // Zustand zum Kopieren, wenn etwas seltsam wirkt (enthält nur Spieldaten)
+    diagnose() {
+      const rig = game.rig, foes = game.enemies.list.filter((e) => e.on);
+      const r1 = (v) => Math.round(v * 10) / 10;
+      return JSON.stringify({
+        game: 'megaminer', build: typeof __BUILD__ === 'string' ? __BUILD__ : 'dev', at: new Date().toISOString(),
+        snapshot: game.snapshot(), round: profile.ngPlus + 1,
+        rig: { dps: r1(rig.dps), maxHp: r1(rig.maxHp), capacity: rig.capacity, cargo: rig.cargoCount },
+        diff: game.diff, boss: { id: game.worldCfg.boss.id, state: game.boss.state, hp: r1(game.boss.hp), max: r1(game.boss.maxHp) },
+        enemies: foes.slice(0, 12).map((e) => ({ type: e.type, hp: r1(e.hp), max: r1(e.maxHp), dmg: r1(e.dmg) })), enemyCount: foes.length,
+        ores: [1, 2, 3, 4].map((ty) => { const o = game.world.ores[ty]; return { hp: r1(o.hp), value: o.value, minLevel: o.minLevel }; }),
+        profile: { ...profile, ach: profile.ach },
+        device: input.device, view: [innerWidth, innerHeight, devicePixelRatio], fullscreen: !!document.fullscreenElement, touchPoints: navigator.maxTouchPoints || 0,
+      });
     },
 
     setAutopilot(on) { game.auto = on ? new Autopilot(game) : null; },
@@ -211,7 +231,20 @@ function boot() {
   window.addEventListener('pagehide', () => { if (game.worldIndex >= 0) game.save(); });
 
   // ---------- Start ----------
-  const startWorld = debug && params.get('world') !== null ? +params.get('world') : profile.world;
+  let startWorld = debug && params.get('world') !== null ? +params.get('world') : profile.world;
+  // Ältere „Neues Spiel+“-Stände stammen aus der Zeit, als die zweite Runde kaum härter war. Wer dort mit seinem Bohrer
+  // nicht einmal das Starterz der gespeicherten Welt schafft, beginnt die Runde in Welt 1 neu (alles Gekaufte bleibt).
+  if (profile.ngPlus > 0 && !profile.ngHard) {
+    profile.ngHard = true;
+    setCycle(profile.ngPlus);
+    const tooHard = (w) => WORLDS[w].ores[T.A].minLevel > profile.levels.drill;
+    if (tooHard(startWorld) || tooHard(profile.maxWorld)) {
+      profile.done = [false, false, false, false, false]; profile.quest = [0, 0, 0, 0, 0]; profile.questN = 0;
+      profile.keys = [[], [], [], [], []]; profile.gate = [false, false, false, false, false];
+      profile.maxWorld = 0; profile.world = 0; startWorld = 0; app.ngNote = true;
+    }
+    saveProfile(profile);
+  }
   game.loadWorld(startWorld, { keepProgress: true });
   game.restoreCargo();
   gfx.setting = profile.settings.quality;

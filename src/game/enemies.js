@@ -76,11 +76,10 @@ export class Enemies {
     const e = this.list.find((q) => !q.on);
     if (!e) return null;
     const B = ENEMY[type], diff = this.game.diff, w = this.windex;
-    const ng = 1 + this.game.profile.ngPlus * 0.8;
     Object.assign(e, {
       on: true, type, tag, x, z, y: 0, vx: 0, vz: 0, heading: Math.random() * 6.28,
-      hp: B.hp * hpScale(w) * diff.hp * ng, maxHp: B.hp * hpScale(w) * diff.hp * ng,
-      dmg: B.dmg * dmgScale(w) * diff.dmg * ng, r: B.r, speed: B.speed * (0.9 + Math.random() * 0.2),
+      hp: B.hp * hpScale(w) * diff.hp, maxHp: B.hp * hpScale(w) * diff.hp,
+      dmg: B.dmg * dmgScale(w) * diff.dmg, r: B.r, speed: B.speed * (0.9 + Math.random() * 0.2),
       state: 'idle', st: 0, cd: 0.5 + Math.random(), flash: 0, alerted: false, age: 0, dashX: 0, dashZ: 0, wander: Math.random() * 6.28,
     });
     e.mesh.geometry = this.geos[type];

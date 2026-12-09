@@ -105,4 +105,61 @@ export default [
       return 'Hoch- und Querformat: Knöpfe der Spielstände sauber, Erfolge-Seite, neues Spiel landet ohne Rückfrage auf Platz 2 mit Hinweis, Schmelz-Balken läuft, Relikt-Vision zeigt einen Kartenausschnitt';
     },
   },
+  {
+    id: 'K11', name: 'Neues Spiel+ ist wirklich härter, Erfolge bleiben, Menüs halten die Zeit an',
+    async run(env) {
+      const g = await openGame(env, { query: 'debug=1&q=low&lang=de', start: true, view: { w: 412, h: 915, touch: true } });
+      const page = g.page;
+      const r = await page.evaluate(async () => {
+        const G = __mm.game, p = G.profile;
+        __mm.levels({ drill: 25, speed: 24, cargo: 24, magnet: 24, armor: 24, smelter: 24 });
+        p.done = [true, true, true, true, true]; p.maxWorld = 4; p.stats.blocks = 30000;
+        G.rig.recalc(); await __mm.run(2.5);
+        const before = { ach: p.ach.slice(), boss: G.boss.maxHp };
+        G.startNgPlus(); G.loadWorld(0, {}); G.rig.recalc(); await __mm.run(2.5);
+        return { before, ach: p.ach.slice(), boss: G.boss.maxHp, dps: G.rig.dps, oreA: G.world.ores[1].minLevel, oreB: G.world.ores[2].minLevel, quest: G.quests.map((q) => q.text.de).join(' | ') };
+      });
+      ok(r.before.ach.includes('w1') && r.before.ach.includes('w2'), `Welt-Erfolge fehlen vor dem Neustart: ${r.before.ach}`);
+      ok(['w1', 'w2', 'b3', 'n1'].every((id) => r.ach.includes(id)), `Erfolge nach dem Neustart: ${r.ach}`);
+      const secs = r.boss / r.dps;
+      ok(secs > 20, `Boss der zweiten Runde hält nur ${secs.toFixed(1)} s Dauerfeuer aus`);
+      ok(r.oreA <= 25 && r.oreB > 25, `Erz der zweiten Runde passt nicht zum Bohrer 25 (A ab ${r.oreA}, B ab ${r.oreB})`);
+      ok(/Stufe 26/.test(r.quest), `Ziele der zweiten Runde: ${r.quest}`);
+      // Erfolge-Seite: nichts zurückgesetzt
+      await page.evaluate(() => { __mm.app.external = false; __mm.app.menus.pause(); });
+      // Weiter-Knopf liegt in der unteren Bildhälfte
+      const rb = await page.$eval('[data-a="resume"]', (e) => { const b = e.getBoundingClientRect(); return (b.top + b.bottom) / 2 / innerHeight; });
+      ok(rb > 0.5, `Weiter-Knopf liegt zu weit oben (${rb.toFixed(2)})`);
+      await page.click('[data-a="achs"]');
+      const txt = await page.$eval('.card', (e) => e.textContent);
+      ok(!/\b0\/5\b|\b0\/1\b/.test(txt), `Erfolge-Seite zeigt zurückgesetzte Werte: ${txt.slice(0, 300)}`);
+      // Im Erfolge-Menü steht die Zeit
+      const t0 = await page.evaluate(() => __mm.game.playTime); await sleep(700);
+      const t1 = await page.evaluate(() => [__mm.game.playTime, __mm.app.paused]);
+      ok(t1[1] === true && t1[0] === t0, `Spiel läuft im Erfolge-Menü weiter (${t0} → ${t1[0]})`);
+      await page.screenshot({ path: `${env.out}/k11-erfolge.png` });
+      await page.click('[data-a="achs-back"]');
+      // Diagnose
+      const d = JSON.parse(await page.evaluate(() => __mm.app.diagnose()));
+      ok(d.game === 'megaminer' && d.round === 2 && d.boss.max > 0 && d.profile.levels.drill === 25 && d.ores.length === 4, 'Diagnose unvollständig');
+      ok(await page.$('[data-a="diag"]'), 'Diagnose-Knopf fehlt im Pausenmenü');
+      await page.screenshot({ path: `${env.out}/k11-pause.png` });
+      await g.close();
+      // Älterer Neues-Spiel+-Stand in einer Welt, die mit dem Bohrer nicht mehr zu schaffen ist: Runde beginnt in Welt 1, Hinweis bleibt sichtbar
+      const g2 = await openGame(env, { query: 'debug=1&q=low&lang=de', start: true, view: { w: 412, h: 915, touch: true } });
+      await g2.page.evaluate(async () => {
+        const G = __mm.game, p = G.profile;
+        __mm.levels({ drill: 25, speed: 24, cargo: 24, magnet: 24, armor: 24, smelter: 24 });
+        p.ngPlus = 1; delete p.ngHard; p.world = 2; p.maxWorld = 2; p.done = [true, true, false, false, false];
+        G.save();
+      });
+      await g2.page.goto(g2.page.url().replace('fresh=1&', ''), { waitUntil: 'load' });
+      await g2.page.waitForFunction(() => window.__mm && __mm.game.worldIndex >= 0);
+      const mig = await g2.page.evaluate(() => { const p = __mm.game.profile; __mm.start(); return { world: __mm.game.worldIndex, max: p.maxWorld, drill: p.levels.drill, hard: p.ngHard, banner: document.getElementById('banner').textContent }; });
+      ok(mig.world === 0 && mig.max === 0 && mig.drill === 25 && mig.hard === true, `Umstellung alter Stand: ${JSON.stringify(mig)}`);
+      ok(/Runde 2/.test(mig.banner), `Hinweis zur Umstellung wird überdeckt („${mig.banner}“)`);
+      await g2.close();
+      return `zweite Runde: Boss hält ${secs.toFixed(0)} s Dauerfeuer aus, Ziele ab Bohrer 26; Erfolge bleiben erhalten; Zeit steht in allen Menüs; Diagnose kopierbar`;
+    },
+  },
 ];

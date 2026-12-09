@@ -27,9 +27,18 @@ export const ZONE = { BASE: 0, A: 1, WALL: 2, B: 3, ARENA: 4, OUT: 5 };
 export const DRILL_GROWTH = 1.18;
 export const LEVELS_PER_WORLD = 5;
 export const VALUE_PER_WORLD = 4.05;
-export const valueScale = (w) => Math.pow(VALUE_PER_WORLD, w);
-export const hpScale = (w) => Math.pow(DRILL_GROWTH, LEVELS_PER_WORLD * w);
-export const dmgScale = (w) => Math.pow(1.12, LEVELS_PER_WORLD * w);
+// „Neues Spiel+“ zählt die Welten einfach weiter: im zweiten Durchgang ist Welt 1 so hart wie eine sechste Welt.
+let CYCLE = 0;
+export const worldTier = (w) => w + 5 * CYCLE;
+export const valueScale = (w) => Math.pow(VALUE_PER_WORLD, worldTier(w));
+export const hpScale = (w) => Math.pow(DRILL_GROWTH, LEVELS_PER_WORLD * worldTier(w));
+export const dmgScale = (w) => Math.pow(1.12, LEVELS_PER_WORLD * worldTier(w));
+export function setCycle(n) {
+  n = Math.max(0, n | 0);
+  if (n === CYCLE) return;
+  CYCLE = n;
+  WORLDS.forEach((W, i) => { W.ores = oresFor(i, ...W.ores.def); });
+}
 
 export const UPGRADES = [
   { id: 'drill', icon: '⛏', name: { de: 'Bohrer', en: 'Drill' }, base: 150, growth: 1.45,
@@ -111,10 +120,11 @@ export const ENEMY = {
 const ore = (de, en, color, mat, hp, value, minLevel, glow = 0, metal = 0.1, top = 0.35) => ({ name: { de, en }, color, mat, hp, value, minLevel, glow, metal, top });
 
 function oresFor(w, a, b, c, wall) {
-  const v = valueScale(w), h = hpScale(w), L = LEVELS_PER_WORLD * w;
+  const v = valueScale(w), h = hpScale(w), L = LEVELS_PER_WORLD * worldTier(w);
   const mk = (o, hp, val, min) => ({ ...o, hp: hp * h, value: nice(val * v), minLevel: Math.max(1, min + L) });
   const list = [];
-  list[T.A] = mk(a, 2.5, 1, w === 0 ? 1 : -1);
+  list.def = [a, b, c, wall];
+  list[T.A] = mk(a, 2.5, 1, worldTier(w) === 0 ? 1 : -1);
   list[T.B] = mk(b, 6, 2.5, 1);
   list[T.C] = mk(c, 13, 4, 4);
   list[T.WALL] = { ...mk(wall, 32, 0, 3), value: 0, top: 0.6 };
@@ -242,12 +252,12 @@ export const WORLDS = [
 const PACE = [2.4, 1.45, 1.15, 1.45, 1];
 
 export function questsFor(w) {
-  const L = LEVELS_PER_WORLD * w;
+  const L = LEVELS_PER_WORLD * worldTier(w), first = worldTier(w) === 0;
   const W = WORLDS[w], A = W.ores[T.A].name, B = W.ores[T.B].name;
   const q = [];
   const up = (lv, de, en) => q.push({ t: 'upgrade', id: 'drill', level: lv, text: N(`Bohrer auf Stufe ${lv} ${de}`, `Drill to level ${lv} ${en}`) });
   const ore = (ty, name, n) => q.push({ t: 'mineOre', ore: ty, n, text: N(`Baue ${n} ${name.de} ab`, `Mine ${n} ${name.en}`) });
-  if (w === 0) {
+  if (first) {
     q.push({ t: 'mine', n: 20, text: N('Fräse dich durch 20 Blöcke', 'Drill through 20 blocks') });
     q.push({ t: 'deliver', n: 15, text: N('Bring das Erz zur Schmelze', 'Take the ore to the smelter') });
     q.push({ t: 'upgrade', id: 'drill', level: 2, text: N('Kaufe ein Bohrer-Upgrade', 'Buy a drill upgrade') });
@@ -264,7 +274,7 @@ export function questsFor(w) {
   q.push({ t: 'reach', zone: ZONE.B, text: N('Durchbrich die Wand', 'Break through the wall') });
   const kills = Math.round((6 + 2 * w) * PACE[w]);
   q.push({ t: 'kill', n: kills, text: N(`Besiege ${kills} Gegner`, `Defeat ${kills} enemies`) });
-  if (w === 0) q.push({ t: 'combo', n: 30, text: N('Schaffe eine 30er-Combo', 'Reach a 30 combo') });
+  if (first) q.push({ t: 'combo', n: 30, text: N('Schaffe eine 30er-Combo', 'Reach a 30 combo') });
   up(4 + L, 'für die Schlüsselsteine', 'for the keystones');
   q.push({ t: 'keys', n: 3, text: N('Hole 3 Schlüsselsteine', 'Collect 3 keystones') });
   up(5 + L, 'für den Boss', 'for the boss');

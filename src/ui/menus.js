@@ -1,7 +1,7 @@
 // Menüs: Titel, Pause mit Einstellungen, Weltkarte, Abspann. Alles in einem Overlay,
 // bedienbar mit Finger, Maus, Tastatur (Pfeile, Enter, Esc) und Gamepad.
 import { WORLDS, DIFFICULTY, GRID, T, ZONE } from '../config.js';
-import { ACHIEVEMENTS, achieved } from '../achievements.js';
+import { ACHIEVEMENTS, achieved, worlds } from '../achievements.js';
 import { t, L, getLang } from '../i18n.js';
 import { iconSvg } from '../icons.js';
 import { fmt } from '../util.js';
@@ -99,14 +99,13 @@ export class Menus {
     const infos = slotInfos(), cur = activeSlot();
     const time = (s) => { const m = Math.floor(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`; };
     const cards = infos.map((f, i) => `<div class="slot${i === cur ? ' sel' : ''}">
-        <div class="slot-head"><b>${t('slot')} ${i + 1}</b><small>${i === cur ? t('slotActive') : ''}</small></div>
+        <div class="slot-head"><b>${t('slot')} ${i + 1}</b><small>${i === cur ? t('slotActive') : ''}</small>${f ? `<button class="btn ghost icon" data-a="slot-delete" data-s="${i}" aria-label="${t('slotDelete')}" title="${t('slotDelete')}">${iconSvg('trash')}</button>` : ''}</div>
         ${f ? `<div class="slot-info"><span>${t('worldsOpen', f.world + 1)}${f.ngPlus ? ` · NG+${f.ngPlus}` : ''}</span><span>${t('playTime')} ${time(f.time)}</span><span>${t('coinsN', fmt(f.coins))} · ${t('drillLv', f.drill)} · ${iconSvg('relic')} ${f.relics}/15</span></div>`
           : `<div class="slot-info"><span>${t('slotEmpty')}</span></div>`}
         <div class="row">
           ${i === cur ? '' : `<button class="btn ghost" data-a="slot-load" data-s="${i}">${f ? t('slotLoad') : t('slotNew')}</button>`}
           ${f ? `<button class="btn ghost" data-a="slot-export" data-s="${i}">${t('slotExport')}</button>` : ''}
           <button class="btn ghost" data-a="slot-import" data-s="${i}" data-full="${f ? 1 : 0}">${t('slotImport')}</button>
-          ${f ? `<button class="btn ghost icon" data-a="slot-delete" data-s="${i}" aria-label="${t('slotDelete')}" title="${t('slotDelete')}">${iconSvg('trash')}</button>` : ''}
         </div>
       </div>`).join('');
     this._show('saves', `<div class="card wide">
@@ -162,13 +161,14 @@ export class Menus {
   pause() {
     this._show('pause', `<div class="card wide">
       <h2>${t('paused')}</h2>
-      <button class="btn primary" data-a="resume">${t('resume')}</button>
       ${this._settings()}
       <div class="row" style="margin-top:1em">
         <button class="btn ghost" data-a="achs">${t('achs')}</button>
         ${this._visionRelic() ? `<button class="btn ghost" data-a="vision">${iconSvg('relic')} ${t('vision')}</button>` : ''}
         <button class="btn ghost" data-a="title">${t('toTitle')}</button>
       </div>
+      <button class="btn primary" data-a="resume" style="margin-top:.8em">${t('resume')}</button>
+      <button class="linky" data-a="diag">${t('diag')}</button>
     </div>`);
   }
 
@@ -180,10 +180,10 @@ export class Menus {
     const time = (sec) => { const m = Math.floor(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
     const relics = prof.relics.reduce((n, r) => n + r.length, 0);
     const cells = [[t('playTime'), time(s.time)], [t('stBlocks'), fmt(s.blocks)], [t('stKills'), fmt(s.kills)], [t('stEarned'), fmt(Math.round(s.earned))],
-      [t('stCombo'), s.bestCombo], [t('stDeaths'), s.deaths], [t('relics'), `${relics}/15`], [t('stWorlds'), `${prof.done.filter(Boolean).length}/5`]];
+      [t('stCombo'), s.bestCombo], [t('stDeaths'), s.deaths], [t('relics'), `${relics}/15`], [t('stWorlds'), prof.ngPlus ? `${worlds(prof)} · ${t('round', prof.ngPlus + 1)}` : `${worlds(prof)}/5`]];
     const got = ACHIEVEMENTS.filter((a) => achieved(a, prof)).length;
     const list = ACHIEVEMENTS.map((a) => {
-      const v = Math.min(a.goal, a.val(prof)), ok = v >= a.goal;
+      const ok = achieved(a, prof), v = ok ? a.goal : Math.min(a.goal, a.val(prof));
       return `<div class="ach${ok ? ' got' : ''}"><b>${L(a.name)}</b><small>${L(a.text)}</small><em>${ok ? iconSvg('check') : `${fmt(Math.floor(v))}/${fmt(a.goal)}`}</em><i style="width:${Math.round(v / a.goal * 100)}%"></i></div>`;
     }).join('');
     this._show('achs', `<div class="card wide">
@@ -277,6 +277,11 @@ export class Menus {
     switch (b.dataset.a) {
       case 'saves': this.saves(); break;
       case 'achs': this.achievements(); break;
+      case 'diag': {
+        const text = app.diagnose(), done = (ok) => { b.textContent = t(ok ? 'diagOk' : 'diagBad'); if (!ok) { const ta = document.createElement('textarea'); ta.className = 'diag'; ta.readOnly = true; ta.value = text; b.after(ta); ta.focus(); ta.select(); } };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); else done(false);
+        break;
+      }
       case 'achs-back': { const f = this._achFrom; this._achFrom = null; if (f === 'pause') this.pause(); else this.title(); break; }
       case 'vision': this.vision(); break;
       case 'vision-back': this.pause(); break;
