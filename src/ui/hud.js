@@ -28,6 +28,8 @@ export class Hud {
       banner: $('banner'), chip: $('event-chip'), chipName: $('event-name'), chipBar: $('event-bar'),
       toasts: $('toasts'), combo: $('combo'), comboN: $('combo-n'), shout: $('combo-shout'),
       arrow: $('arrow'), arrowI: $('arrow').querySelector('i'), arrowD: $('arrow-d'),
+      arrow2: $('arrow2'), arrow2I: $('arrow2').querySelector('i'), arrow2D: $('arrow2-d'),
+      rigbars: $('rigbars'), rbHp: $('rb-hp'), rbHpN: $('rb-hp-n'), rbCargo: $('rb-cargo'),
       turbo: $('btn-turbo'), turboLabel: $('turbo-label'), turboKey: $('turbo-key'),
       hint: $('hint'), hurt: $('hurt'), mute: $('btn-mute'), pause: $('btn-pause'),
     };
@@ -211,26 +213,41 @@ export class Hud {
     this._set('turboState', active ? 'active' : rig.turbo >= TUNING.turboNeed ? 'ready' : '', (v) => { q.turbo.classList.toggle('active', v === 'active'); q.turbo.classList.toggle('ready', v === 'ready'); });
     this._set('turboKey', this.device, (v) => { q.turboKey.textContent = v === 'keyboard' ? t('keySpace') : v === 'mouse' ? t('keyRmb') : v === 'gamepad' ? 'A' : ''; });
 
-    // Zielpfeil kreist um den Rover und zeigt zum nächsten Schritt
-    const tg = g.target;
-    let showArrow = false;
-    if (tg && !rig.dead && g.state === 'play') {
-      const dx = tg.x - rig.pos.x, dz = tg.z - rig.pos.z, dist = Math.hypot(dx, dz);
-      if (dist > 3.4) {
-        const a = g.gfx.toScreen(rig.pos.x, 0.8, rig.pos.z), bb = g.gfx.toScreen(tg.x, 0.8, tg.z);
-        let sx = bb.x - a.x, sy = bb.y - a.y;
-        if (bb.behind) { sx = -sx; sy = -sy; }
-        const sl = Math.hypot(sx, sy) || 1;
-        const R = Math.min(g.gfx.w, g.gfx.h) * 0.19;
-        const px = a.x + (sx / sl) * R, py = a.y + (sy / sl) * R;
-        const ang = Math.atan2(sx, -sy);
-        q.arrow.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
-        q.arrowI.style.rotate = ang.toFixed(3) + 'rad';
-        this._set('arrowD', Math.round(dist), (v) => { q.arrowD.textContent = v + ' m'; });
-        showArrow = true;
+    // Zielpfeil kreist um den Rover und zeigt zum nächsten Schritt; ein zweiter, kleinerer zeigt zum laufenden Ereignis
+    const playing = !rig.dead && g.state === 'play';
+    const point = (tg, el, elI, elD, key, radius, label) => {
+      let show = false;
+      if (tg && playing) {
+        const dx = tg.x - rig.pos.x, dz = tg.z - rig.pos.z, dist = Math.hypot(dx, dz);
+        if (dist > 3.4) {
+          const a = g.gfx.toScreen(rig.pos.x, 0.8, rig.pos.z), bb = g.gfx.toScreen(tg.x, 0.8, tg.z);
+          let sx = bb.x - a.x, sy = bb.y - a.y;
+          if (bb.behind) { sx = -sx; sy = -sy; }
+          const sl = Math.hypot(sx, sy) || 1;
+          const R = Math.min(g.gfx.w, g.gfx.h) * radius;
+          el.style.transform = `translate(${(a.x + (sx / sl) * R).toFixed(1)}px, ${(a.y + (sy / sl) * R).toFixed(1)}px)`;
+          elI.style.rotate = Math.atan2(sx, -sy).toFixed(3) + 'rad';
+          this._set(key + 'D', label + Math.round(dist), (v) => { elD.textContent = v + ' m'; });
+          show = true;
+        }
       }
+      this._set(key, show, (v) => { el.classList.toggle('hidden', !v); });
+    };
+    point(g.target, q.arrow, q.arrowI, q.arrowD, 'arrow', 0.19, '');
+    const ev = g.events.active;
+    point(ev && ev.x !== undefined ? ev : null, q.arrow2, q.arrow2I, q.arrow2D, 'arrow2', 0.27, ev ? t({ gold: 'chipGold', chest: 'chipChest', drone: 'chipDrone' }[ev.type] || 'chipGold') + ' ' : '');
+
+    // Leben und Ladung über dem Rover
+    this._set('rigbars', playing, (v) => { q.rigbars.classList.toggle('hidden', !v); });
+    if (playing) {
+      const s = g.gfx.toScreen(rig.pos.x, 3.3, rig.pos.z);
+      q.rigbars.style.transform = `translate(${s.x.toFixed(1)}px, ${(s.y - 6).toFixed(1)}px)`;
+      this._set('rbHp', Math.round(hpF * 100), (v) => { q.rbHp.style.width = v + '%'; });
+      this._set('rbHpN', Math.ceil(Math.max(0, rig.hp)), (v) => { q.rbHpN.textContent = v; });
+      this._set('rbCargo', Math.round(cF * 100), (v) => { q.rbCargo.style.width = v + '%'; });
+      this._set('rbFull', rig.full, (v) => { q.rbCargo.parentNode.classList.toggle('full', v); });
+      this._set('rbCalm', hpF > 0.999, (v) => { q.rigbars.classList.toggle('calm', v); });
     }
-    this._set('arrow', showArrow, (v) => { q.arrow.classList.toggle('hidden', !v); });
 
     // Steuerhinweis: am Anfang und kurz nach einem Gerätewechsel
     if (g.state === 'play') {

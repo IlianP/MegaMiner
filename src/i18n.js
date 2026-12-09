@@ -9,7 +9,7 @@ const DICT = {
   settings: ['Einstellungen', 'Settings'],
   paused: ['Pause', 'Paused'],
   resume: ['Weiter', 'Resume'],
-  toTitle: ['Zum Titel', 'To title'],
+  toTitle: ['Zum Hauptmenü', 'Main menu'],
   difficulty: ['Schwierigkeit', 'Difficulty'],
   quality: ['Grafik', 'Graphics'],
   qAuto: ['Automatik', 'Auto'],
