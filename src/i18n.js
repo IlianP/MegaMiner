@@ -44,6 +44,7 @@ const DICT = {
   done: ['Abgeschlossen', 'Completed'],
   current: ['Du bist hier', 'You are here'],
   relics: ['Relikte', 'Relics'],
+  relicsInfo: ['Relikte sind freiwillige Fundstücke: In jeder Welt stecken drei im Gestein, jedes bringt dauerhaft +5 % Münzwert.', 'Relics are optional finds: three are hidden in the rock of each world, each gives +5% coin value for good.'],
   goal: ['Ziel', 'Goal'],
   keys: ['Schlüsselsteine', 'Keystones'],
   gateNeedKeys: ['Das Tor braucht 3 Schlüsselsteine', 'The gate needs 3 keystones'],

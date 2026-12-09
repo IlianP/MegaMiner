@@ -116,11 +116,12 @@ export class Menus {
       const state = locked ? `${iconSvg('lock')} ${t('locked')}` : here ? `${iconSvg('flag')} ${t('current')}` : prof.done[i] ? `${iconSvg('check')} ${t('done')}` : L(W.tagline);
       return `<button class="wcard${locked ? ' locked' : ''}${here ? ' sel' : ''}" data-w="${i}" ${locked || here ? 'disabled' : ''} style="--c1:${css(W.pal.accent)};--c2:${css(W.pal.ground2)}">
         <span class="num">${t('world').toUpperCase()} ${i + 1}</span><b>${L(W.name)}</b>
-        <small>${state}</small><small>${iconSvg('relic')} ${prof.relics[i].length}/3</small></button>`;
+        <small>${state}</small><small>${iconSvg('relic')} ${t('relics')} ${prof.relics[i].length}/3</small></button>`;
     }).join('');
     this._show('map', `<div class="card wide">
       <h2>${t('worldMap')}</h2><p>${t('chooseWorld')}</p>
       <div class="worlds">${cards}</div>
+      <p class="note">${t('relicsInfo')}</p>
       <div class="row"><button class="btn ghost" data-a="stay">${t('stay')}</button>${prof.done[WORLDS.length - 1] ? `<button class="btn good" data-a="ng">${t('ngPlus')}</button>` : ''}</div>
       ${prof.done[WORLDS.length - 1] ? `<p class="note">${t('ngPlusInfo')}</p>` : ''}
     </div>`);

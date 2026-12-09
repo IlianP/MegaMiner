@@ -114,7 +114,7 @@ export class Pickups {
         if (world && world.solidAt(P.x[i], P.z[i]) && P.y[i] < 1) { P.vx[i] *= -0.5; P.vz[i] *= -0.5; P.x[i] += P.vx[i] * dt * 2; P.z[i] += P.vz[i] * dt * 2; P.vy[i] = Math.max(P.vy[i], 3); }
       }
       const dx = rx - P.x[i], dz = rz - P.z[i], d2 = dx * dx + dz * dz;
-      if (st !== PULL && P.age[i] > 0.28 && d2 < r2 && canTake()) {
+      if (st !== PULL && P.age[i] > 0.28 && d2 < r2 && canTake(P.value[i])) {
         P.state[i] = PULL; P.pull[i] = 0;
         if (!isCoin) rig.reserved++;
       }
@@ -144,7 +144,7 @@ export class Pickups {
 
   update(dt, rig) {
     const mag = rig.magnetR * (this.game.buffs.magnet > 0 ? 2.2 : 1);
-    this._step(this.ore, dt, rig, mag, () => rig.cargoCount + rig.reserved < rig.capacity && !rig.dead, false);
+    this._step(this.ore, dt, rig, mag, (v) => !rig.dead && (rig.cargoCount + rig.reserved < rig.capacity || v > rig.minValue * 1.001), false);
     this._step(this.coin, dt, rig, mag + 1.2, () => !rig.dead, true);
   }
 

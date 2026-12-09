@@ -18,7 +18,7 @@ export class Rig {
     this.heading = Math.PI;         // 0 = +z; Start mit Blick nach Norden (-z)
     this.speedNow = 0;
     this.hp = 100; this.maxHp = 100;
-    this.cargoCount = 0; this.cargoValue = 0; this.cargoColors = []; this.reserved = 0;
+    this.cargoCount = 0; this.cargoValue = 0; this.cargoColors = []; this.reserved = 0; this.vals = []; this._min = -1;
     this.turbo = 0; this.turboT = 0;
     this.invuln = 0; this.sinceHurt = 99; this.dead = false;
     this.shieldT = 0; this.shieldUp = false; this.laserT = 0;
@@ -177,13 +177,32 @@ export class Rig {
     this.turboRate = has('afterburner') ? 1.5 : 1;
   }
 
+  // Wert des billigsten geladenen Stücks (bei vollem Laderaum wird es gegen Wertvolleres getauscht)
+  get minValue() {
+    if (this._min < 0) { let m = Infinity; for (const v of this.vals) if (v < m) m = v; this._min = this.vals.length ? m : 0; }
+    return this._min;
+  }
+
   setCargo(count, value, colors) {
     this.cargoCount = count; this.cargoValue = value; this.cargoColors = colors.slice(0, STACK_MAX);
+    this.vals = Array(count).fill(count ? value / count : 0); this._min = -1;
     this.reserved = 0;
     this._refreshStack(true);
   }
 
   addCargo(value, color) {
+    if (this.cargoCount >= this.capacity) {
+      // voll: das billigste Stück fliegt raus, wenn das neue mehr wert ist
+      const m = this.minValue;
+      if (!(value > m)) return false;
+      this.vals[this.vals.indexOf(m)] = value; this._min = -1;
+      this.cargoValue += value - m;
+      if (this.cargoColors.length) this.cargoColors[(Math.random() * this.cargoColors.length) | 0] = color;
+      this._refreshStack(true);
+      this.kick = Math.min(1, this.kick + 0.12);
+      return true;
+    }
+    this.vals.push(value); this._min = -1;
     this.cargoCount++; this.cargoValue += value;
     if (this.cargoColors.length < STACK_MAX) this.cargoColors.push(color);
     else this.cargoColors[(Math.random() * STACK_MAX) | 0] = color;
@@ -195,7 +214,8 @@ export class Rig {
   takeCargo(n) {
     n = Math.min(n, this.cargoCount);
     if (n <= 0) return { n: 0, value: 0, color: 0xffffff };
-    const v = (this.cargoValue / this.cargoCount) * n;
+    let v = 0; for (let k = 0; k < n; k++) v += this.vals.pop() ?? 0;
+    this._min = -1;
     this.cargoCount -= n; this.cargoValue -= v;
     if (this.cargoCount <= 0) { this.cargoCount = 0; this.cargoValue = 0; }
     const color = this.cargoColors.length ? this.cargoColors[this.cargoColors.length - 1] : 0xffffff;
