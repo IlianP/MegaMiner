@@ -60,10 +60,10 @@ async function playWith(env, kind, view) {
     // 7) Weltwechsel: zum Lift fahren, Bilanz bestätigen
     await page.evaluate(() => { __mm.quest(__mm.game.quests.findIndex((q) => q.t === 'lift')); });
     ok(await driveTo(page, kind, 6.4, -2.4, { timeout: 15000, stopR: 0.5, until: '__mm.travelBusy' }), `${kind}: Lift nicht erreicht`);
-    await page.waitForSelector('#travel [data-a="go"]', { state: 'visible', timeout: 8000 });
+    await page.waitForSelector('#travel [data-a="go"]', { state: 'visible', timeout: 25000 }); // ohne Grafikkarte läuft die Spielzeit langsamer als die Uhr
     await sleep(300);
     if (kind === 'keyboard') await page.keyboard.press('Enter'); else await press.button(page, kind, '#travel [data-a="go"]');
-    await page.waitForFunction(() => __mm.game.worldIndex === 1 && !__mm.travelBusy && __mm.snapshot().state === 'play', null, { timeout: 12000 });
+    await page.waitForFunction(() => __mm.game.worldIndex === 1 && !__mm.travelBusy && __mm.snapshot().state === 'play', null, { timeout: 30000 });
     steps.push('Weltwechsel');
     ok(g.errors.length === 0, `Konsolenfehler: ${g.errors[0]}`);
     return steps.join(' → ');
