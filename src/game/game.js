@@ -58,6 +58,7 @@ export class Game {
     index = clamp(index, 0, WORLDS.length - 1);
     if (this.world) this.world.dispose();
     this.fx.clear(); this.pickups.clear(); this.hazards.clear(); this.enemies.clear();
+    this.hud.bossBar(false);
     this.worldIndex = index; prof.world = index;
     const cfg = WORLDS[index];
     this.gfx.applyWorld(cfg);
@@ -322,6 +323,7 @@ export class Game {
     const prof = this.profile;
     prof.coins += v; prof.stats.earned += v; this.wstats.earned += v;
     this.hud.coinsDirty = true; this.hud.coinPulse();
+    if (!silent && this.rigScreen) this.hud.coinFly(this.rigScreen.x, this.rigScreen.y);
     if (!silent) {
       this._coinStep = ((this._coinStep || 0) + 1) % 12;
       this.audio.play('coin', { step: this._coinStep, vol: 0.55 });
@@ -469,6 +471,7 @@ export class Game {
     this.fx.update(dt);
     const s = gfx.toScreen(rig.pos.x, 0.8, rig.pos.z);
     this.input.setRigScreen(s.x, s.y);
+    (this.rigScreen ||= { x: 0, y: 0 }).x = s.x; this.rigScreen.y = s.y;
     this.hud.update(dt);
   }
 

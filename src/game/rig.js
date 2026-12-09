@@ -116,6 +116,10 @@ export class Rig {
     this.shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(2.05, 20, 14), new THREE.MeshBasicMaterial({ color: 0x7ff0ff, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.shieldMesh.position.y = 0.9; this.shieldMesh.visible = false;
     g.add(this.shieldMesh);
+    // Sternenkern: leuchtender Kristall neben dem Laser
+    this.coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 0), new THREE.MeshStandardMaterial({ color: 0xfff3a0, emissive: 0xffc93a, emissiveIntensity: 2.4, roughness: 0.25 }));
+    this.coreMesh.position.set(0.36, 1.46, -0.62); this.coreMesh.visible = false;
+    this.upper.add(this.coreMesh);
 
     // Sichtbare Fracht
     const sm = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.15 });
@@ -166,6 +170,7 @@ export class Rig {
     const has = (m) => mods.includes(m);
     for (const s of this.saws) s.visible = has('saws');
     this.laserMesh.visible = has('laser');
+    this.coreMesh.visible = has('core');
     for (const f of this.flames) f.visible = has('afterburner');
     this.hasShield = has('shield');
     this.hasLaser = has('laser');
@@ -422,6 +427,7 @@ export class Rig {
     if (this.laserMesh.visible) this.laserMesh.rotation.y = g.time * 3;
     for (const f of this.flames) { if (f.visible) f.scale.set(1, 1, 0.3 + (this.speedNow / this.maxSpeed) * 1.1 + Math.random() * 0.25 + (turbo ? 0.8 : 0)); }
     this.shieldMesh.visible = this.hasShield && this.shieldUp && !this.dead;
+    if (this.coreMesh.visible) { this.coreMesh.rotation.y += dt * 2.5; this.coreMesh.rotation.x += dt * 1.3; }
     if (this.shieldMesh.visible) this.shieldMesh.material.opacity = 0.1 + Math.sin(g.time * 4) * 0.035;
     this.group.visible = !(this.invuln > 0 && !turbo && Math.floor(g.time * 18) % 2 === 0) || this.dead;
 

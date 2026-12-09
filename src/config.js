@@ -26,23 +26,23 @@ export const ZONE = { BASE: 0, A: 1, WALL: 2, B: 3, ARENA: 4, OUT: 5 };
 // Skalierung je Welt: Werte ×6, Härte passend zu +5 Bohrerstufen.
 export const DRILL_GROWTH = 1.18;
 export const LEVELS_PER_WORLD = 5;
-export const VALUE_PER_WORLD = 4.15;
+export const VALUE_PER_WORLD = 4.05;
 export const valueScale = (w) => Math.pow(VALUE_PER_WORLD, w);
 export const hpScale = (w) => Math.pow(DRILL_GROWTH, LEVELS_PER_WORLD * w);
 export const dmgScale = (w) => Math.pow(1.12, LEVELS_PER_WORLD * w);
 
 export const UPGRADES = [
-  { id: 'drill', icon: '⛏', name: { de: 'Bohrer', en: 'Drill' }, base: 140, growth: 1.45,
+  { id: 'drill', icon: '⛏', name: { de: 'Bohrer', en: 'Drill' }, base: 150, growth: 1.45,
     desc: { de: 'Mehr Bohrkraft', en: 'More drill power' } },
-  { id: 'speed', icon: '⚙', name: { de: 'Motor', en: 'Engine' }, base: 155, growth: 1.45,
+  { id: 'speed', icon: '⚙', name: { de: 'Motor', en: 'Engine' }, base: 165, growth: 1.45,
     desc: { de: 'Höheres Tempo', en: 'Higher speed' } },
-  { id: 'cargo', icon: '▣', name: { de: 'Laderaum', en: 'Cargo' }, base: 115, growth: 1.45,
+  { id: 'cargo', icon: '▣', name: { de: 'Laderaum', en: 'Cargo' }, base: 122, growth: 1.45,
     desc: { de: 'Mehr Fracht', en: 'More cargo' } },
-  { id: 'magnet', icon: '∩', name: { de: 'Magnet', en: 'Magnet' }, base: 105, growth: 1.45,
+  { id: 'magnet', icon: '∩', name: { de: 'Magnet', en: 'Magnet' }, base: 112, growth: 1.45,
     desc: { de: 'Größere Reichweite', en: 'Longer reach' } },
-  { id: 'armor', icon: '♥', name: { de: 'Panzerung', en: 'Armor' }, base: 140, growth: 1.45,
+  { id: 'armor', icon: '♥', name: { de: 'Panzerung', en: 'Armor' }, base: 150, growth: 1.45,
     desc: { de: 'Mehr Leben', en: 'More health' } },
-  { id: 'smelter', icon: '♨', name: { de: 'Schmelze', en: 'Smelter' }, base: 180, growth: 1.45,
+  { id: 'smelter', icon: '♨', name: { de: 'Schmelze', en: 'Smelter' }, base: 190, growth: 1.45,
     desc: { de: 'Schneller, mehr Ertrag', en: 'Faster, better yield' } },
 ];
 
@@ -79,7 +79,7 @@ export const MODULES = {
 export const DIFFICULTY = {
   easy: { name: { de: 'Entspannt', en: 'Relaxed' }, hp: 0.6, dmg: 0.5, count: 0.6, loseCargo: 0, loseCoins: 0, bossHeal: 0, bossRegen: 0, coinBonus: 1 },
   normal: { name: { de: 'Normal', en: 'Normal' }, hp: 1, dmg: 1, count: 1, loseCargo: 1, loseCoins: 0, bossHeal: 0.2, bossRegen: 0.004, coinBonus: 1 },
-  hard: { name: { de: 'Hart', en: 'Hard' }, hp: 1.5, dmg: 1.6, count: 1.4, loseCargo: 1, loseCoins: 0.1, bossHeal: 0.5, bossRegen: 0.012, coinBonus: 1.25 },
+  hard: { name: { de: 'Hart', en: 'Hard' }, hp: 1.5, dmg: 1.6, count: 1.4, loseCargo: 1, loseCoins: 0.1, bossHeal: 1, bossRegen: 0.005, coinBonus: 1.25 },
 };
 
 export const TUNING = {
@@ -145,7 +145,7 @@ export const WORLDS = [
     budget: { a: 2, b: 5 },
     keys: [{ a: 2.5, r: 19.5 }, { a: 0.4, r: 33.5 }, { a: 4.4, r: 33.5 }],
     relics: [{ a: 4.0, r: 21.5 }, { a: 1.9, r: 36 }, { a: 5.6, r: 37 }],
-    boss: { id: 'warden', name: N('Torwächter', 'Gate Warden'), color: 0x8a5a44, glow: 0xffa040, hp: 1200, r: 2.5, move: 'static',
+    boss: { id: 'warden', name: N('Torwächter', 'Gate Warden'), color: 0x8a5a44, glow: 0xffa040, hp: 1000, r: 2.5, move: 'static',
       patterns: [{ t: 'slam', n: 3, r: 2.2, delay: 1.1, spread: 3.5 }, { t: 'summon', kind: 'chaser', n: 3 }, { t: 'ring', n: 8, r: 1.7, d: 5, waves: 2, delay: 1.0 }] },
     module: 'saws', transition: 'lift',
   },
@@ -166,7 +166,7 @@ export const WORLDS = [
     budget: { a: 3, b: 6 },
     keys: [{ a: 5.3, r: 19.5 }, { a: 2.9, r: 33.5 }, { a: 0.9, r: 34 }],
     relics: [{ a: 1.3, r: 21 }, { a: 4.2, r: 36.5 }, { a: 3.5, r: 30 }],
-    boss: { id: 'queen', name: N('Geodenkönigin', 'Geode Queen'), color: 0x6a3bd6, glow: 0xd9a0ff, hp: 1400, r: 2.6, move: 'static',
+    boss: { id: 'queen', name: N('Geodenkönigin', 'Geode Queen'), color: 0x6a3bd6, glow: 0xd9a0ff, hp: 1700, r: 2.6, move: 'static',
       patterns: [{ t: 'spiral', arms: 3, shots: 9, gap: 0.22 }, { t: 'lines', n: 5, len: 11, w: 1.5, delay: 1.0 }, { t: 'summon', kind: 'shooter', n: 2 }, { t: 'slam', n: 4, r: 2, delay: 1.0, spread: 4 }] },
     module: 'laser', transition: 'lift',
   },
@@ -187,7 +187,7 @@ export const WORLDS = [
     budget: { a: 3, b: 6 },
     keys: [{ a: 1.2, r: 19.5 }, { a: 3.6, r: 33.5 }, { a: 5.6, r: 33.5 }],
     relics: [{ a: 3.1, r: 21.5 }, { a: 0.3, r: 36 }, { a: 2.2, r: 31 }],
-    boss: { id: 'wyrm', name: N('Magmawurm', 'Magma Wyrm'), color: 0xb5341a, glow: 0xffb040, hp: 1600, r: 2.3, move: 'burrow',
+    boss: { id: 'wyrm', name: N('Magmawurm', 'Magma Wyrm'), color: 0xb5341a, glow: 0xffb040, hp: 1900, r: 2.3, move: 'burrow',
       patterns: [{ t: 'burrow', r: 3, delay: 1.2 }, { t: 'pools', n: 4, r: 2, delay: 0.9, linger: 4, spread: 5 }, { t: 'burst', n: 12 }, { t: 'summon', kind: 'chaser', n: 3 }] },
     module: 'afterburner', transition: 'eruption',
   },
@@ -208,7 +208,7 @@ export const WORLDS = [
     budget: { a: 3, b: 6 },
     keys: [{ a: 3.9, r: 19.5 }, { a: 0.7, r: 33.5 }, { a: 2.6, r: 34 }],
     relics: [{ a: 0.2, r: 21 }, { a: 5.0, r: 36 }, { a: 1.6, r: 30.5 }],
-    boss: { id: 'titan', name: N('Eistitan', 'Ice Titan'), color: 0x9cc9ee, glow: 0x7ff0ff, hp: 1800, r: 2.6, move: 'walker',
+    boss: { id: 'titan', name: N('Eistitan', 'Ice Titan'), color: 0x9cc9ee, glow: 0x7ff0ff, hp: 2300, r: 2.6, move: 'walker',
       patterns: [{ t: 'rain', n: 14, r: 1.5, delay: 1.0, dur: 3 }, { t: 'charge', len: 16, w: 3.2, delay: 1.1 }, { t: 'burst', n: 14 }, { t: 'summon', kind: 'shooter', n: 2 }] },
     module: 'shield', transition: 'rocket',
   },
@@ -238,6 +238,9 @@ export const WORLDS = [
 
 // Zielkette je Welt. Welt 1 enthält zusätzlich die Einführung. Bohrer-Ziele wechseln sich mit Aufgaben ab,
 // damit nie lange dasselbe Ziel in der Anzeige steht.
+// Die Welten 2 und 4 haben kürzere Wege; etwas größere Aufgaben gleichen die Spielzeit an.
+const PACE = [1, 1.3, 1.1, 1.3, 1];
+
 export function questsFor(w) {
   const L = LEVELS_PER_WORLD * w;
   const W = WORLDS[w], A = W.ores[T.A].name, B = W.ores[T.B].name;
@@ -253,13 +256,14 @@ export function questsFor(w) {
   } else {
     ore(T.A, A, 80 + 30 * w);
     up(1 + L, `für ${B.de}`, `for ${B.en}`);
-    ore(T.B, B, 40 + 10 * w);
+    ore(T.B, B, Math.round((40 + 10 * w) * PACE[w] / 5) * 5);
     up(2 + L, 'für mehr Kraft', 'for more power');
     q.push({ t: 'combo', n: 30 + 10 * w, text: N(`Schaffe eine ${30 + 10 * w}er-Combo`, `Reach a ${30 + 10 * w} combo`) });
     up(3 + L, 'für die Wand', 'for the wall');
   }
   q.push({ t: 'reach', zone: ZONE.B, text: N('Durchbrich die Wand', 'Break through the wall') });
-  q.push({ t: 'kill', n: 6 + 2 * w, text: N(`Besiege ${6 + 2 * w} Gegner`, `Defeat ${6 + 2 * w} enemies`) });
+  const kills = Math.round((6 + 2 * w) * PACE[w]);
+  q.push({ t: 'kill', n: kills, text: N(`Besiege ${kills} Gegner`, `Defeat ${kills} enemies`) });
   if (w === 0) q.push({ t: 'combo', n: 30, text: N('Schaffe eine 30er-Combo', 'Reach a 30 combo') });
   up(4 + L, 'für die Schlüsselsteine', 'for the keystones');
   q.push({ t: 'keys', n: 3, text: N('Hole 3 Schlüsselsteine', 'Collect 3 keystones') });

@@ -109,6 +109,27 @@ export class Hud {
     this._pulseT = 0.25; this.q.coins.classList.add('pulse');
   }
 
+  // Eine Münze fliegt vom Rover zur Münzanzeige (höchstens acht gleichzeitig)
+  coinFly(x, y) {
+    if ((this._flying || 0) >= 8 || this.el.classList.contains('hidden') || document.hidden) return;
+    const now = performance.now();
+    if (now - (this._lastFly || 0) < 70) return;
+    this._lastFly = now;
+    const to = this.q.coins.getBoundingClientRect();
+    const el = document.createElement('i');
+    el.className = 'coin-fly';
+    (this._fxLayer ||= document.getElementById('fx-layer')).appendChild(el);
+    this._flying = (this._flying || 0) + 1;
+    const dx = to.left + to.height * 0.5 - x, dy = to.top + to.height * 0.5 - y;
+    const anim = el.animate([
+      { transform: `translate(${x}px, ${y}px) scale(0.6)`, opacity: 0.2 },
+      { transform: `translate(${x + dx * 0.35}px, ${y + dy * 0.35 - 46}px) scale(1.15)`, opacity: 1, offset: 0.35 },
+      { transform: `translate(${x + dx}px, ${y + dy}px) scale(0.7)`, opacity: 0.9 },
+    ], { duration: 420, easing: 'cubic-bezier(0.3, 0, 0.6, 1)' });
+    const done = () => { el.remove(); this._flying--; };
+    anim.onfinish = done; anim.oncancel = done;
+  }
+
   comboShout(text) {
     const s = this.q.shout;
     s.textContent = text; s.classList.remove('on'); void s.offsetWidth; s.classList.add('on');

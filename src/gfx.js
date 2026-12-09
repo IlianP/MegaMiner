@@ -4,6 +4,14 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+
+// Begrenzt sehr helle Flächen vor dem Leuchteffekt, damit vom Scheinwerfer angestrahlte Blöcke nicht alles überstrahlen.
+const ClampShader = {
+  uniforms: { tDiffuse: { value: null }, uMax: { value: 1.7 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform sampler2D tDiffuse; uniform float uMax; varying vec2 vUv; void main() { vec4 c = texture2D(tDiffuse, vUv); float m = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(m > uMax ? c.rgb * (uMax / m) : c.rgb, c.a); }',
+};
 import { clamp, lerp } from './util.js';
 
 const QUALITY = {
@@ -93,7 +101,8 @@ export class Gfx {
       const rt = new THREE.WebGLRenderTarget(w * dpr, h * dpr, { type: THREE.HalfFloatType, samples: 4 });
       const c = new EffectComposer(this.renderer, rt);
       c.addPass(new RenderPass(this.scene, this.camera));
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.5, 0.55, 0.92);
+      c.addPass(new ShaderPass(ClampShader));
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.16, 0.5, 1.15);
       c.addPass(this.bloom);
       c.addPass(new OutputPass());
       this._composer = c;
@@ -125,7 +134,7 @@ export class Gfx {
     this.glow.color.set(p.accent);
     this.baseGlow = W.dark > 0 ? 6 * W.dark : 0;
     this.glow.intensity = this.baseGlow;
-    if (this.bloom) this.bloom.strength = W.dark > 0 ? 0.65 : 0.4;
+    if (this.bloom) this.bloom.strength = W.dark > 0 ? 0.2 : 0.14;
     this.worldDark = W.dark;
   }
 

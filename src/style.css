@@ -18,6 +18,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); overscroll-behavior: none; }
 body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: var(--text); font-size: var(--u); }
+html, body { user-select: none; -webkit-user-select: none; }
 #app { position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 .hidden { display: none !important; }
@@ -107,6 +108,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 #hurt.low { opacity: 0.45; animation: blink 0.9s infinite; }
 
 #fx-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.coin-fly { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #ffc928 55%, #d18a00); box-shadow: 0 0 10px rgba(255, 200, 40, 0.7); will-change: transform; }
 .ftext { position: absolute; left: 0; top: 0; font-weight: 900; font-size: 1.15em; white-space: nowrap; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), 0 0 8px rgba(0, 0, 0, 0.6); display: none; will-change: transform; }
 .ftext.on { display: block; }
 .ftext.good { color: #8dffbd; font-size: 1.35em; } .ftext.bad { color: #ff7a6a; font-size: 1.3em; } .ftext.warn { color: #ffe08a; } .ftext.coin { color: var(--gold); }
@@ -128,11 +130,11 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .logo span { color: #fff; }
 .sub { text-align: center; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9); margin-bottom: 1.6em; }
 .title-box { width: min(100%, 24em); display: flex; flex-direction: column; gap: 0.6em; }
-.btn { display: block; width: 100%; min-height: 3.1em; padding: 0.7em 1.2em; border-radius: 1em; font-weight: 900; font-size: 1.08em; letter-spacing: 0.03em; background: #2a3550; border: 1px solid var(--line); box-shadow: 0 0.25em 0 rgba(0, 0, 0, 0.35); transition: transform 0.06s, filter 0.1s; }
+.btn { display: block; width: 100%; min-height: max(3.1em, 48px); padding: 0.7em 1.2em; border-radius: 1em; font-weight: 900; font-size: 1.08em; letter-spacing: 0.03em; background: #2a3550; border: 1px solid var(--line); box-shadow: 0 0.25em 0 rgba(0, 0, 0, 0.35); transition: transform 0.06s, filter 0.1s; }
 .btn:hover { filter: brightness(1.15); }
 .btn:active { transform: translateY(0.15em); box-shadow: 0 0.1em 0 rgba(0, 0, 0, 0.35); }
 .btn:focus-visible, .seg button:focus-visible, .icon-btn:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
-.btn.primary { background: linear-gradient(180deg, #ffd23a, #ff9a1a); color: #3a2000; border-color: rgba(255, 255, 255, 0.4); font-size: 1.3em; min-height: 3.3em; }
+.btn.primary { background: linear-gradient(180deg, #ffd23a, #ff9a1a); color: #3a2000; border-color: rgba(255, 255, 255, 0.4); font-size: 1.3em; min-height: max(3.3em, 52px); }
 .btn.good { background: linear-gradient(180deg, #5df2a0, #25b574); color: #06301c; }
 .btn.ghost { background: rgba(255, 255, 255, 0.07); box-shadow: none; }
 .row { display: flex; gap: 0.6em; }
@@ -143,7 +145,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .note { font-size: 0.86em; color: var(--dim); min-height: 2.6em; margin-top: 0.4em; }
 .slider { display: flex; align-items: center; gap: 0.8em; min-height: 48px; }
 .slider span { width: 5em; font-weight: 800; }
-input[type=range] { flex: 1; height: 2.2em; accent-color: var(--yellow); touch-action: pan-x; }
+input[type=range] { flex: 1; height: 48px; min-height: 48px; accent-color: var(--yellow); touch-action: pan-x; }
 .set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 0 1.4em; margin-top: 0.6em; }
 .go { position: relative; overflow: hidden; }
 .go i { position: absolute; left: 0; bottom: 0; height: 0.3em; width: 100%; background: rgba(0, 0, 0, 0.35); transform-origin: left; }

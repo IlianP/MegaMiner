@@ -28,7 +28,7 @@ export class Menus {
     this.kind = null;
     this.el.addEventListener('click', (e) => this._click(e));
     this.el.addEventListener('input', (e) => this._input(e));
-    window.addEventListener('keydown', (e) => { if (this.kind) this._key(e); });
+    window.addEventListener('keydown', (e) => { if (this.kind && !e.mmHandled) { e.mmHandled = true; this._key(e); } });
   }
 
   get open() { return this.kind !== null; }

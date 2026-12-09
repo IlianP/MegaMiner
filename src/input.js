@@ -57,14 +57,14 @@ export class Input {
     s.addEventListener('wheel', (e) => { e.preventDefault(); this._zoom += Math.sign(e.deltaY); }, opts);
 
     window.addEventListener('keydown', (e) => {
-      if (e.repeat) return;
+      if (e.repeat || e.mmHandled) return;
       if (this.onAny) this.onAny();
       if (this.menu) { if (e.code === 'KeyM' && this.onMute) this.onMute(); return; }
       if (KEYMAP[e.code]) { this._keys.add(e.code); this._setDevice('keyboard'); e.preventDefault(); }
       else if (e.code === 'Space' || e.code === 'Enter') {
         if (document.activeElement && document.activeElement.tagName === 'BUTTON' && e.code === 'Enter') return;
         this._action = true; this._setDevice('keyboard'); e.preventDefault();
-      } else if (e.code === 'Escape' || e.code === 'KeyP') { if (this.onPause) this.onPause(); }
+      } else if (e.code === 'Escape' || e.code === 'KeyP') { e.mmHandled = true; if (this.onPause) this.onPause(); }   // dieselbe Taste darf das Menü nicht gleich wieder schließen
       else if (e.code === 'KeyM') { if (this.onMute) this.onMute(); }
     });
     window.addEventListener('keyup', (e) => { this._keys.delete(e.code); });

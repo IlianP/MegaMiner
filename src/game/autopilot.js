@@ -21,9 +21,21 @@ export class Autopilot {
     this.healing = false; this.unloading = false; this.shopping = false;
     this.stuckT = 0; this.sideT = 0; this.sideX = 0; this.sideZ = 0;
     this.mode = '';
-    this.setbacks = 0;
-    game.on((type) => { if (type === 'destroyed') this.setbacks++; else if (type === 'world') this.setbacks = 0; });
+    // Rückschläge im Bosskampf: Nach einer Zerstörung oder einem Anlauf ohne Fortschritt rüstet er erst auf.
+    this.setbacks = 0; this.needUp = false; this.upGoal = 0; this.lastRetreat = 1;
+    game.on((type) => {
+      if (type === 'destroyed') this._setback();
+      else if (type === 'world') { this.setbacks = 0; this.needUp = false; this.lastRetreat = 1; }
+      else if (type === 'bossDead') { this.needUp = false; this.lastRetreat = 1; }
+    });
     this.clumsy = false;             // weicht nicht aus und stellt sich Gegnern nicht (zum Prüfen der Gefahr)
+  }
+
+  _setback() {
+    const g = this.g;
+    this.setbacks++;
+    if (g.quest && g.quest.t === 'boss') { this.needUp = true; this.upGoal = g.profile.levels.drill + 1; }
+    this.lastRetreat = 1;
   }
 
   // ---------- Entscheiden ----------
@@ -35,7 +47,7 @@ export class Autopilot {
     let questPad = null, goalLv = 0;
     if (q && q.t === 'upgrade' && prof.levels[q.id] < q.level) { questPad = base.pads.find((p) => p.u.id === q.id); goalLv = q.level; }
     // Nach Niederlagen rüstet er weiter auf, so wie es ein Spieler täte
-    const drill = prof.levels.drill, cap = 6 + 5 * g.worldIndex + this.setbacks;
+    const drill = prof.levels.drill, cap = Math.max(6 + 5 * g.worldIndex + this.setbacks, this.needUp ? this.upGoal : 0);
     let best = null, bs = Infinity;
     for (const pad of base.pads) {
       if (pad === questPad) continue;
@@ -68,10 +80,20 @@ export class Autopilot {
     const G = (gx, gz, kind, stopR = 0, direct = false) => { this.goal = { x: gx, z: gz, kind, stopR, direct }; this.mode = kind; };
     const hpF = rig.hp / rig.maxHp;
     const dBase = Math.hypot(x, z);
-    const inFight = g.boss.active;
+    if (this.needUp && prof.levels.drill >= this.upGoal) this.needUp = false;
+    // Im Kampf zählt nur der Boss; wer erst aufrüsten will, spielt normal weiter
+    const inFight = g.boss.active && !this.needUp;
 
     // Reparieren, wenn es eng wird
-    if (this.healing) { if (hpF > 0.92) this.healing = false; } else if (hpF < (inFight ? 0.3 : 0.4)) this.healing = true;
+    if (this.healing) { if (hpF > 0.92) this.healing = false; }
+    else if (hpF < (inFight ? Math.min(0.6, Math.max(0.3, 2.3 * g.scaledDamage(20) / rig.maxHp)) : 0.4)) {
+      this.healing = true;
+      if (inFight) {
+        // Rückzug aus dem Bosskampf: Hat der Anlauf kaum etwas gebracht, wird erst aufgerüstet
+        const f = g.boss.hp / g.boss.maxHp;
+        if (f > this.lastRetreat - 0.1) this._setback(); else this.lastRetreat = f;
+      }
+    }
     if (this.healing) return G(1.5, 1.2, 'heal', 0.7);
 
     // Gegner in der Nähe: zudrehen und fräsen (von vorn sind sie harmlos)
@@ -90,7 +112,7 @@ export class Autopilot {
     if (this.unloading) return G(LAYOUT.drop.x, LAYOUT.drop.z, 'unload', 0.8);
 
     // Münzen an der Basis einsammeln
-    if (dBase < 14) {
+    if (dBase < 14 && !inFight) {
       const c = g.pickups.nearestCoin(x, z, 16);
       if (c && Math.hypot(c.x, c.z) < 15) return G(c.x, c.z, 'coins');
       if (g.base.busy) return G(LAYOUT.tray.x + 0.4, LAYOUT.tray.z + 1.1, 'wait', 0.6);
@@ -98,14 +120,14 @@ export class Autopilot {
 
     // Einkaufen: Zielkauf von überall, andere Käufe nur, wenn die Basis nah ist
     const pad = this._wantPad();
-    if (pad && (dBase < 16 || (need > 0 && prof.coins >= need))) return G(pad.x, pad.z, 'buy', 0.5);
+    if (pad && (inFight ? dBase < 9 : dBase < 16 || (need > 0 && prof.coins >= need))) return G(pad.x, pad.z, 'buy', 0.5);
 
     // Truhe mitnehmen, wenn sie nah ist
     const a = g.events.active;
     if (a && a.type === 'chest' && !inFight && Math.hypot(a.x - x, a.z - z) < 22) return G(a.x, a.z, 'chest');
 
     // Bosskampf: erst Pylonen, dann der Boss
-    if (q && q.t === 'boss') {
+    if (q && q.t === 'boss' && !this.needUp) {
       const b = g.boss;
       if (b.shielded) { let best = null, bd = Infinity; for (const p of b.pylons) if (p.on) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; best = p; } } if (best) return G(best.x, best.z, 'pylon'); }
       return G(b.x, b.z, 'boss');
@@ -117,7 +139,7 @@ export class Autopilot {
     if (a && a.type === 'gold') { const i = w.nearest(x, z, (ty) => ty === T.GOLD, 30); if (i >= 0) { const p = w.cellPos(i); return G(p.x, p.z, 'ore'); } }
 
     // Sonst dem Zielpfeil folgen
-    const tg = g._findTarget();
+    const tg = this.needUp ? null : g._findTarget();
     if (tg) {
       const stop = tg.kind === 'drop' ? 0.8 : tg.kind === 'pad' ? 0.5 : tg.kind === 'lift' ? 0.9 : 0;
       return G(tg.x, tg.z, tg.kind, stop, tg.kind === 'enemy');
