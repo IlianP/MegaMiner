@@ -180,7 +180,9 @@ function boot() {
     const el = tilt.el = document.createElement('div');
     el.id = 'tilt'; el.className = 'panel';
     el.innerHTML = `<span>${t('tiltHint')}</span><button class="btn primary" data-k="fs">${t('fullscreen')}</button><button class="x" data-k="off" aria-label="${t('tiltOff')}" title="${t('tiltOff')}">×</button>`;
-    el.addEventListener('pointerdown', (e) => {
+    // Vollbild erlaubt der Browser bei Touch erst beim Loslassen (click), nicht schon beim Aufsetzen
+    el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    el.addEventListener('click', (e) => {
       e.stopPropagation();
       const k = e.target.closest('[data-k]'); if (!k) return;
       if (k.dataset.k === 'fs') { if (!document.fullscreenElement) app.toggleFullscreen(); } else { profile.settings.noTilt = true; saveProfile(profile); }
