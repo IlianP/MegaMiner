@@ -103,7 +103,16 @@ export class Travel {
     }, 60);
   }
 
-  _body(html) { const b = this.el.querySelector('#travel-body'); if (b) b.innerHTML = html; return b; }
+  // Gamepad auf der Bilanz und im Abspann: Stick wählt, A bestätigt
+  pad(what) {
+    const btns = [...this.el.querySelectorAll('button')];
+    if (!btns.length || !this._onButton) return;
+    const i = Math.max(0, btns.indexOf(document.activeElement));
+    if (what === 'ok') btns[i].click();
+    else if (what !== 'back') btns[(i + (what === 'down' ? 1 : -1) + btns.length) % btns.length].focus({ preventScroll: true });
+  }
+
+    _body(html) { const b = this.el.querySelector('#travel-body'); if (b) b.innerHTML = html; return b; }
 
   _summary(to, res, up) {
     const app = this.app, W = WORLDS[res.world];
@@ -117,6 +126,7 @@ export class Travel {
       <button class="btn primary go" data-a="go">${t('nextStop')}: ${L(WORLDS[to].name)}<i id="go-bar"></i></button>
     </div>`);
     if (mod) this._after(0.9, () => app.audio.play('moduleGet'));
+    app.input.menu = true;
     const btn = this.el.querySelector('[data-a="go"]');
     if (app.input.device !== 'touch') btn.focus({ preventScroll: true });
     // Der Knopf läuft von selbst ab, damit die Reise nie hängen bleibt
@@ -143,6 +153,7 @@ export class Travel {
       <p class="note">${t('ngPlusInfo')}</p>
     </div>`);
     if (mod) this._after(0.9, () => app.audio.play('moduleGet'));
+    app.input.menu = true;
     const first = this.el.querySelector('[data-a="keep"]');
     if (app.input.device !== 'touch') first.focus({ preventScroll: true });
     this._onButton = (a) => {
@@ -157,6 +168,7 @@ export class Travel {
   _arrive(to, up) {
     const app = this.app, g = app.game, rig = g.rig, W = WORLDS[to], Lf = LAYOUT.lift;
     const firstVisit = !g.profile.done[to] && (g.profile.quest[to] || 0) === 0;
+    app.input.menu = false;
     g.loadWorld(to, { atLift: true, keepProgress: to === g.profile.world });
     g.state = 'idle';
     // Wer nach oben gefahren ist, kommt von unten an – und umgekehrt

@@ -351,6 +351,8 @@ export class Game {
     const prof = this.profile, rig = this.rig;
     prof.cargo = [rig.cargoCount, Math.round(rig.cargoValue), rig.cargoColors.slice(0, 120)];
     prof.turbo = rig.turbo;
+    // auch was schon abgeladen ist, aber noch in der Schmelze steckt
+    prof.smelt = [this.base.queue, Math.round(this.base.queueValue * 100) / 100, Math.round(this.base.pending * 100) / 100];
     saveProfile(prof);
     this._saveT = 0;
   }
@@ -359,6 +361,8 @@ export class Game {
     const c = this.profile.cargo;
     if (c && c.length === 3) this.rig.setCargo(c[0], c[1], c[2] || []);
     this.rig.turbo = this.profile.turbo || 0;
+    const s = this.profile.smelt;
+    if (s && s.length === 3) { this.base.queue = Math.max(0, s[0] | 0); this.base.queueValue = Math.max(0, +s[1] || 0); this.base.pending = Math.max(0, +s[2] || 0); }
   }
 
   // ---------- Weltabschluss und Reise ----------

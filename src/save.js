@@ -17,6 +17,7 @@ export function defaultProfile() {
     relics: [[], [], [], [], []],
     gate: [false, false, false, false, false],
     cargo: [],                // Fracht als Liste [typ, welt]
+    smelt: [],                // Schmelze: [Stück in Arbeit, deren Wert, fertige Münzen]
     turbo: 0,
     ngPlus: 0,
     stats: { time: 0, blocks: 0, kills: 0, earned: 0, bestCombo: 0, deaths: 0 },

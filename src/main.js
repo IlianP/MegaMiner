@@ -148,7 +148,7 @@ function boot() {
   input.onDevice = (d) => hud.setDevice(d);
   input.onPause = () => { if (app.menus.open) app.menus.back(); else app.pause(); };
   input.onMute = () => app.toggleMute();
-  input.onMenu = (what) => { if (!app.menus.open) return; if (what === 'ok') app.menus.activate(); else if (what === 'back') app.menus.back(); else app.menus.move(what === 'down' ? 1 : -1); };
+  input.onMenu = (what) => { if (!app.menus.open) { app.travel.pad(what); return; } if (what === 'ok') app.menus.activate(); else if (what === 'back') app.menus.back(); else app.menus.move(what === 'down' ? 1 : -1); };
   gfx.onAutoLower = () => hud.toast(t('autoQuality'), 'warn');
 
   const turbo = $('btn-turbo');

@@ -102,14 +102,16 @@ export default [
         __mm.autopilot(false);
         const s = app.profile.settings; s.difficulty = 'hard'; s.music = 0.3; s.sfx = 0.55; s.quality = 'med'; app.applySettings();
         app.setPaused(true); // sonst zahlt der Rover bis zum Neuladen weiter an einem Kauffeld
+        game.base.queue = 7; game.base.queueValue = 70; game.base.pending = 12; // Erz, das noch in der Schmelze steckt
         game.save();
         const p = game.profile;
         return { coins: p.coins, levels: { ...p.levels }, modules: p.modules.slice(), world: game.worldIndex, quest: game.qi, settings: { ...p.settings } };
       });
       await g.page.goto(g.url.replace('fresh=1&', '').replace('&q=low', ''), { waitUntil: 'load' });
       await g.page.waitForFunction(() => window.__mm);
-      const b = await g.page.evaluate(() => { __mm.start(); const game = __mm.game, p = game.profile; return { coins: p.coins, levels: { ...p.levels }, modules: p.modules.slice(), world: game.worldIndex, quest: game.qi, settings: { ...p.settings } }; });
+      const b = await g.page.evaluate(() => { const game = __mm.game, p = game.profile; window.__smelt = [game.base.queue, game.base.queueValue, game.base.pending].join('/'); __mm.start(); return { smelt: window.__smelt, coins: p.coins, levels: { ...p.levels }, modules: p.modules.slice(), world: game.worldIndex, quest: game.qi, settings: { ...p.settings } }; });
       await g.close();
+      ok(b.smelt === '7/70/12', `Inhalt der Schmelze nach dem Neuladen: ${b.smelt}`);
       ok(a.world === 1 && a.modules.length === 1, `Vorbereitung: Welt ${a.world}, Module ${a.modules}`);
       for (const k of ['coins', 'world', 'quest']) ok(a[k] === b[k], `${k}: ${a[k]} → ${b[k]}`);
       ok(JSON.stringify(a.levels) === JSON.stringify(b.levels), 'Upgrade-Stufen weichen ab');
