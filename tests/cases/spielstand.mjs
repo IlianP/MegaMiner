@@ -77,6 +77,20 @@ export default [
         const st = await page.evaluate(() => ({ slot: localStorage.getItem('megaminer.slot'), old: JSON.parse(localStorage.getItem('megaminer.save.v1')).coins, coins: __mm.game.profile.coins, toast: document.getElementById('toasts').textContent }));
         ok(st.slot === '1' && Math.round(st.old) === 4321 && st.coins === 0, `${name}: neuer Platz ${JSON.stringify(st)}`);
         ok(/bleibt erhalten/.test(st.toast), `${name}: Hinweis fehlt (${st.toast})`);
+        // Kauf-Fenster liegt bei Touch-Bedienung unten in Daumennähe
+        await page.evaluate(async () => { __mm.coins(500); __mm.tp(-7.5, 6.6); await __mm.run(1); __mm.app.external = false; });
+        await page.waitForFunction(() => !document.getElementById('shop').classList.contains('hidden'), null, { timeout: 8000 });
+        const sr = await page.$eval('#shop', (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: innerHeight }; });
+        ok(sr.top > sr.h * 0.5 && sr.bottom <= sr.h, `${name}: Kauf-Fenster liegt nicht unten (${Math.round(sr.top)}–${Math.round(sr.bottom)} von ${sr.h})`);
+        await page.screenshot({ path: `${env.out}/k10-kauf-${name}.png` });
+        // Kipp-Hinweis mit Vollbild-Knopf
+        await page.evaluate(() => __tilt());
+        const tr = await page.$eval('#tilt', (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, w: innerWidth, txt: e.textContent }; });
+        ok(tr.l >= 0 && tr.r <= tr.w && /Vollbild/.test(tr.txt), `${name}: Kipp-Hinweis passt nicht (${JSON.stringify(tr)})`);
+        await page.screenshot({ path: `${env.out}/k10-kipp-${name}.png` });
+        await page.click('#tilt .x');
+        ok(await page.evaluate(() => !document.getElementById('tilt') && __mm.game.profile.settings.noTilt === true), `${name}: Hinweis lässt sich nicht abschalten`);
+        await page.evaluate(async () => { __mm.tp(0, 2); await __mm.run(0.5); });
         // Schmelz-Balken
         await page.evaluate(async () => { __mm.game.rig.setCargo(40, 400, Array(40).fill(10)); __mm.tp(-3.6, -0.6); await __mm.run(2.5); __mm.app.external = false; });
         await page.waitForFunction(() => !document.getElementById('smeltbar').classList.contains('hidden') && parseInt(document.getElementById('sb-fill').style.width, 10) > 0, null, { timeout: 8000 });

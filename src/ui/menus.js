@@ -106,7 +106,7 @@ export class Menus {
           ${i === cur ? '' : `<button class="btn ghost" data-a="slot-load" data-s="${i}">${f ? t('slotLoad') : t('slotNew')}</button>`}
           ${f ? `<button class="btn ghost" data-a="slot-export" data-s="${i}">${t('slotExport')}</button>` : ''}
           <button class="btn ghost" data-a="slot-import" data-s="${i}" data-full="${f ? 1 : 0}">${t('slotImport')}</button>
-          ${f ? `<button class="btn ghost" data-a="slot-delete" data-s="${i}">${t('slotDelete')}</button>` : ''}
+          ${f ? `<button class="btn ghost icon" data-a="slot-delete" data-s="${i}" aria-label="${t('slotDelete')}" title="${t('slotDelete')}">${iconSvg('trash')}</button>` : ''}
         </div>
       </div>`).join('');
     this._show('saves', `<div class="card wide">
