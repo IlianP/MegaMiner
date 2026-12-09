@@ -1,0 +1,214 @@
+// Einstieg: baut alles zusammen und treibt die Hauptschleife.
+import './style.css';
+import { Gfx } from './gfx.js';
+import { Input } from './input.js';
+import { audio } from './audio/audio.js';
+import { Hud } from './ui/hud.js';
+import { Menus } from './ui/menus.js';
+import { Travel } from './ui/travel.js';
+import { Game } from './game/game.js';
+import { Autopilot } from './game/autopilot.js';
+import { loadProfile, saveProfile, clearProfile, defaultProfile } from './save.js';
+import { initLang, setLang, t, L } from './i18n.js';
+import { installDebug } from './debug.js';
+
+const params = new URLSearchParams(location.search);
+const debug = params.get('debug') === '1';
+const $ = (id) => document.getElementById(id);
+
+function boot() {
+  const canvas = $('game');
+  let gfx;
+  try { gfx = new Gfx(canvas); } catch (e) {
+    $('boot').textContent = 'WebGL wird benötigt · WebGL is required';
+    console.error(e);
+    return;
+  }
+
+  let { profile, existed } = loadProfile();
+  if (debug && params.get('fresh') === '1') { profile = defaultProfile(); existed = false; }
+  if (debug) {
+    if (params.get('lang')) profile.settings.lang = params.get('lang');
+    if (params.get('q')) profile.settings.quality = params.get('q');
+    if (params.get('diff')) profile.settings.difficulty = params.get('diff');
+  }
+  profile.settings.lang = initLang(profile.settings.lang);
+
+  const input = new Input(canvas, $('stick'));
+  const hud = new Hud();
+  const game = new Game({ gfx, audio, input, hud, profile });
+
+  const app = {
+    game, gfx, audio, input, hud, profile, debug,
+    hasSave: existed,
+    paused: false,          // Menü offen oder Tab verborgen
+    timeScale: 1,           // Logikschritte je Bild (Tests, Autopilot)
+    render: true,
+    fast: false,            // verkürzt die Reise (Tests)
+    perf: { steps: 0, ms: 0, max: 0 },
+
+    applySettings() {
+      const s = profile.settings;
+      if (gfx.setting !== s.quality) { gfx.setting = s.quality; gfx.setQuality(s.quality); }
+      audio.setVolume('music', s.music);
+      audio.setVolume('sfx', s.sfx);
+      audio.setMuted(s.muted);
+      hud.setMuted(s.muted);
+      saveProfile(profile);
+    },
+
+    setLanguage(l) {
+      setLang(l); profile.settings.lang = l;
+      hud.refreshAll();
+      game.base.refreshPads(true);
+      game.base.liftState = '';
+      game.base.relabel();
+      saveProfile(profile);
+    },
+
+    toggleMute() { profile.settings.muted = !profile.settings.muted; app.applySettings(); },
+
+    toggleFullscreen() {
+      const d = document;
+      if (d.fullscreenElement) d.exitFullscreen().catch(() => {});
+      else d.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    },
+
+    setPaused(p) {
+      app.paused = p;
+      if (p) audio.stopLoops();
+    },
+
+    // Wird von den Menüs gemeldet
+    onMenu(open, kind) {
+      input.menu = open;
+      if (open) { app.setPaused(kind === 'pause' || kind === 'map'); input.enabled = false; }
+      else { input.enabled = game.state === 'play'; }
+    },
+
+    startGame() {
+      audio.unlock();
+      app.menus.close();
+      app.setPaused(false);
+      hud.show(true);
+      hud.setDevice(input.device);
+      game.state = 'play';
+      input.enabled = true;
+      app.hasSave = true;
+      audio.play('worldIntro', { world: game.worldIndex });
+      hud.banner(L(game.worldCfg.name), 'good');
+      game.save();
+    },
+
+    resume() {
+      app.menus.close();
+      app.setPaused(false);
+      saveProfile(profile);
+    },
+
+    pause() {
+      if (game.state !== 'play' || app.menus.open || app.travel.busy) return;
+      game.save();
+      audio.play('uiOpen');
+      app.menus.pause();
+    },
+
+    toTitle() {
+      game.save();
+      game.state = 'idle';
+      hud.show(false);
+      app.menus.title();
+    },
+
+    newGame() {
+      const keep = profile.settings;
+      clearProfile();
+      const fresh = defaultProfile();
+      fresh.settings = keep;
+      for (const k of Object.keys(profile)) delete profile[k];
+      Object.assign(profile, fresh);
+      game.rig.setCargo(0, 0, []);
+      game.rig.turbo = 0; game.rig.turboT = 0;
+      game.loadWorld(0, {});
+      app.startGame();
+    },
+
+    setAutopilot(on) { game.auto = on ? new Autopilot(game) : null; },
+  };
+
+  app.menus = new Menus(app);
+  app.travel = new Travel(app);
+  game.onLift = () => app.travel.onLift();
+
+  // ---------- Verdrahtung ----------
+  const unlock = () => audio.unlock();
+  window.addEventListener('pointerdown', unlock, { capture: true });
+  window.addEventListener('keydown', unlock, { capture: true });
+  input.onAny = unlock;
+  input.onDevice = (d) => hud.setDevice(d);
+  input.onPause = () => { if (app.menus.open) app.menus.back(); else app.pause(); };
+  input.onMute = () => app.toggleMute();
+  input.onMenu = (what) => { if (!app.menus.open) { app.travel.pad(what); return; } if (what === 'ok') app.menus.activate(); else if (what === 'back') app.menus.back(); else app.menus.move(what === 'down' ? 1 : -1); };
+  gfx.onAutoLower = () => hud.toast(t('autoQuality'), 'warn');
+
+  const turbo = $('btn-turbo');
+  turbo.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); input.triggerAction(e.pointerType === 'mouse' ? 'mouse' : 'touch'); });
+  $('btn-pause').addEventListener('click', () => app.pause());
+  $('btn-mute').addEventListener('click', () => app.toggleMute());
+  for (const b of [turbo, $('btn-pause'), $('btn-mute')]) b.addEventListener('keydown', (e) => { if (e.code === 'Space') e.preventDefault(); });
+
+  const onResize = () => gfx.resize();
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', () => setTimeout(onResize, 120));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      audio.setPaused(true);
+      if (game.state === 'play') { game.save(); if (!app.menus.open && !app.travel.busy && !game.auto) app.menus.pause(); else app.hiddenPause = true; }
+    } else { audio.setPaused(false); app.hiddenPause = false; }
+  });
+  window.addEventListener('pagehide', () => { if (game.worldIndex >= 0) game.save(); });
+
+  // ---------- Start ----------
+  const startWorld = debug && params.get('world') !== null ? +params.get('world') : profile.world;
+  game.loadWorld(startWorld, { keepProgress: true });
+  game.restoreCargo();
+  gfx.setting = profile.settings.quality;
+  gfx.setQuality(profile.settings.quality);
+  audio.setVolume('music', profile.settings.music);
+  audio.setVolume('sfx', profile.settings.sfx);
+  audio.setMuted(profile.settings.muted);
+  hud.setMuted(profile.settings.muted);
+  hud.setDevice(input.device);
+  app.menus.title();
+  $('boot').remove();
+
+  installDebug(app, params);
+
+  // ---------- Hauptschleife ----------
+  let last = performance.now(), n = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const real = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    n++;
+    input.update();
+    if (app.external) return;
+    if (app.paused || app.hiddenPause) { if (n % 6 === 0 && app.render) gfx.render(0, false); return; }
+    const mx = input.move.x, mz = -input.move.y;
+    const action = input.consumeAction();
+    let dt = Math.min(0.05, real);
+    if (app.timeScale > 1) {
+      const steps = Math.round(app.timeScale);
+      for (let i = 0; i < steps; i++) { game.step(1 / 60, mx, mz, i === 0 && action); app.count(); }
+      dt = Math.min(0.05, steps / 60);
+    } else { game.step(dt, mx, mz, action); app.count(); }
+    game.frame(dt);
+    if (app.render) gfx.render(real, game.state === 'play' && app.timeScale <= 1);
+  }
+  app.count = () => { const p = app.perf; if (game.state === 'play') { p.steps++; p.ms += game.logicMs; if (game.logicMs > p.max) p.max = game.logicMs; } };
+  requestAnimationFrame(frame);
+}
+
+boot();
