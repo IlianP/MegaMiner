@@ -17,7 +17,16 @@ const MEASURE = `window.__measure = async (spec, n = 1) => {
     const zcr = zc / (x.length / sr), bright = abs > 0 ? diff / abs : 0;
     acc.peak = Math.max(acc.peak, r.peak); acc.rms += r.rms / n; acc.zcr += zcr / n; acc.bright += bright / n; acc.dur += last / sr / n; acc.bad += r.nonFinite;
     acc.list.push(bright);
-    if (r.notes != null) acc.notes = r.notes;
+    if (r.notes != null) {
+      // Musik: gespielte Noten, dazu aus dem Klang selbst die hörbaren Einsätze und der Höhenanteil
+      acc.notes = r.notes;
+      const win = Math.round(sr * 0.01), m = Math.floor(x.length / win), e = new Float32Array(m);
+      for (let j = 0; j < m; j++) { let s = 0; for (let q = 1; q < win; q++) { const d = x[j * win + q] - x[j * win + q - 1]; s += d * d; } e[j] = Math.sqrt(s / win); }
+      let top = 0, on = 0, hold = 0, hf = 0;
+      for (let j = 0; j < m; j++) { if (e[j] > top) top = e[j]; hf += e[j] / m; }
+      for (let j = 4; j < m; j++) { if (hold > 0) { hold--; continue; } if (e[j] > top * 0.03 && e[j] > (e[j - 1] + e[j - 2] + e[j - 3] + e[j - 4]) * 0.4) { on++; hold = 4; } }
+      acc.onsets = on; acc.hf = hf;
+    }
   }
   return acc;
 };`;
@@ -112,7 +121,9 @@ export default [
         // Dichte = gespielte Noten je Zeit; die dichteste Stufe darf dabei nicht leiser sein als die ruhigste
         if (!(m[1].notes >= m[0].notes * 1.15 && m[2].notes >= m[1].notes * 1.15)) prob.push(`Musik Welt ${w + 1}: Dichten nicht steigend (${m.map((x) => x.notes).join('/')} Noten in 8 s)`);
         if (!(m[2].rms >= m[0].rms * 0.95)) prob.push(`Musik Welt ${w + 1}: dichteste Stufe leiser als die ruhigste (${m.map((x) => x.rms.toFixed(3)).join('/')})`);
-        for (const [i, j] of [[0, 1], [1, 2]]) if (Math.max(rel(m[i].bright, m[j].bright), rel(m[i].zcr, m[j].zcr), rel(m[i].rms, m[j].rms)) < 0.02) prob.push(`Musik Welt ${w + 1}: Stufe ${i} klingt wie Stufe ${j}`);
+        // … und die Stufen müssen sich auch im Klang unterscheiden: mehr hörbare Einsätze, dann mehr Höhen
+        if (!(m[1].onsets >= m[0].onsets * 1.4 + 3)) prob.push(`Musik Welt ${w + 1}: mittlere Stufe nicht hörbar dichter als die ruhige (${m[0].onsets}/${m[1].onsets} Einsätze)`);
+        if (!(m[2].hf >= m[1].hf * 1.2)) prob.push(`Musik Welt ${w + 1}: dichte Stufe nicht hörbar kräftiger als die mittlere (${m[1].hf.toFixed(4)}/${m[2].hf.toFixed(4)})`);
         if (!(r.amb[w].rms > 0.0005)) prob.push(`Klangteppich Welt ${w + 1} stumm`);
         for (let v = w + 1; v < 5; v++) {
           if (Math.max(rel(m[1].bright, r.music[v][1].bright), rel(m[1].zcr, r.music[v][1].zcr), rel(m[1].rms, r.music[v][1].rms)) < 0.02) prob.push(`Musik Welt ${w + 1} ≈ Welt ${v + 1}`);

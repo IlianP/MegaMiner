@@ -49,7 +49,9 @@ export default [
     async run(env) {
       const g = await openGame(env, { query: 'debug=1&fresh=1&q=high&lang=de', start: true });
       const page = g.page;
-      await page.evaluate(() => { __mm.god(true); __mm.calm(true); __mm.gfx.userZoom = 0.8; __mm.game.profile.modules.length = 0; __mm.game.rig.setCargo(0, 0, []); });
+      // erst die Einfahrt am Spielstart abwarten, sonst steht der Rover noch nicht im Bild
+      await page.evaluate(async () => { __mm.god(true); __mm.calm(true); await __mm.run(3); __mm.gfx.userZoom = 0.8; __mm.game.profile.modules.length = 0; __mm.game.rig.setCargo(0, 0, []); });
+      ok(await page.evaluate(() => __mm.game.state === 'play' && __mm.game.rig.group.visible), 'Rover steht nach dem Start nicht im Spiel');
       const shot = async (name) => {
         await page.evaluate(async () => { __mm.tp(1.5, 4.5, 2.3); await __mm.run(0.4); });
         await frames(page);
