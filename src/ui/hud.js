@@ -1,6 +1,6 @@
 // Anzeigen im Spiel: Ziel, Leben, Fracht, Münzen, Turbo, Combo, Zielpfeil, Meldungen.
 // Schreibt nur ins DOM, wenn sich ein Wert geändert hat.
-import { TUNING, MODULES } from '../config.js';
+import { TUNING, MODULES, LAYOUT, upgradeEffect } from '../config.js';
 import { fmt } from '../util.js';
 import { t, L } from '../i18n.js';
 import { iconSvg, COIN_SVG } from '../icons.js';
@@ -29,7 +29,8 @@ export class Hud {
       toasts: $('toasts'), combo: $('combo'), comboN: $('combo-n'), shout: $('combo-shout'),
       arrow: $('arrow'), arrowI: $('arrow').querySelector('i'), arrowD: $('arrow-d'),
       arrow2: $('arrow2'), arrow2I: $('arrow2').querySelector('i'), arrow2D: $('arrow2-d'),
-      rigbars: $('rigbars'), rbHp: $('rb-hp'), rbHpN: $('rb-hp-n'), rbCargo: $('rb-cargo'),
+      shop: $('shop'), shopName: $('shop-name'), shopLv: $('shop-lv'), shopDesc: $('shop-desc'), shopFx: $('shop-fx'), shopBuy: $('shop-buy'), shopCost: $('shop-cost'), shopKey: $('shop-key'),
+      smeltbar: $('smeltbar'), sbFill: $('sb-fill'), rigbars: $('rigbars'), rbHp: $('rb-hp'), rbHpN: $('rb-hp-n'), rbCargo: $('rb-cargo'),
       turbo: $('btn-turbo'), turboLabel: $('turbo-label'), turboKey: $('turbo-key'),
       hint: $('hint'), hurt: $('hurt'), mute: $('btn-mute'), pause: $('btn-pause'),
     };
@@ -237,6 +238,21 @@ export class Hud {
     const ev = g.events.active;
     point(ev && ev.x !== undefined ? ev : null, q.arrow2, q.arrow2I, q.arrow2D, 'arrow2', 0.27, ev ? t({ gold: 'chipGold', chest: 'chipChest', drone: 'chipDrone' }[ev.type] || 'chipGold') + ' ' : '');
 
+    // Kauf-Fenster: erklärt die nächste Stufe mit Zahlen, gekauft wird per Knopf oder Aktionstaste
+    const pad = playing ? g.base.shopPad : null;
+    const lv = pad ? prof.levels[pad.u.id] : 0, left = pad ? g.base.padLeft(pad) : 0, can = pad ? prof.coins >= left : false;
+    this._set('shop', pad ? `${pad.u.id}|${lv}|${fmt(left)}|${can}|${this.device}|${can ? '' : fmt(left - prof.coins)}` : '', (v) => {
+      q.shop.classList.toggle('hidden', !v);
+      if (!v) return;
+      q.shopName.textContent = L(pad.u.name);
+      q.shopLv.textContent = `${t('lv')} ${lv} → ${lv + 1}`;
+      q.shopDesc.textContent = t('shop_' + pad.u.id);
+      q.shopFx.innerHTML = upgradeEffect(pad.u.id, lv).map(([k, a, b, u]) => `<div><span>${t(k)}</span><b>${a}${u} → <em>${b}${u}</em></b></div>`).join('');
+      q.shopCost.innerHTML = can ? `${t('buy')} · ${COIN_SVG} ${fmt(left)}` : `${t('missing', fmt(left - prof.coins))}`;
+      q.shopBuy.classList.toggle('off', !can);
+      q.shopKey.textContent = !can ? '' : this.device === 'keyboard' ? t('keySpace') : this.device === 'mouse' ? t('keyRmb') : this.device === 'gamepad' ? 'A' : '';
+    });
+
     // Leben und Ladung über dem Rover
     this._set('rigbars', playing, (v) => { q.rigbars.classList.toggle('hidden', !v); });
     if (playing) {
@@ -247,6 +263,15 @@ export class Hud {
       this._set('rbCargo', Math.round(cF * 100), (v) => { q.rbCargo.style.width = v + '%'; });
       this._set('rbFull', rig.full, (v) => { q.rbCargo.parentNode.classList.toggle('full', v); });
       this._set('rbCalm', hpF > 0.999, (v) => { q.rigbars.classList.toggle('calm', v); });
+    }
+
+    // Fortschritt der Schmelze: füllt sich, während der abgelieferte Schub eingeschmolzen wird
+    const base = g.base, smelting = playing && base.queue > 0 && base.batch > 0;
+    this._set('smeltbar', smelting, (v) => { q.smeltbar.classList.toggle('hidden', !v); });
+    if (smelting) {
+      const s = g.gfx.toScreen(LAYOUT.smelter.x, 5.2, LAYOUT.smelter.z);
+      q.smeltbar.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
+      this._set('sbFill', Math.round((1 - base.queue / base.batch) * 100), (v) => { q.sbFill.style.width = v + '%'; });
     }
 
     // Steuerhinweis: am Anfang und kurz nach einem Gerätewechsel

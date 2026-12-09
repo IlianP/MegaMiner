@@ -120,7 +120,7 @@ export class Autopilot {
 
     // Einkaufen: Zielkauf von überall, andere Käufe nur, wenn die Basis nah ist
     const pad = this._wantPad();
-    if (pad && (inFight ? dBase < 9 : dBase < 16 || (need > 0 && prof.coins >= need))) return G(pad.x, pad.z, 'buy', 0.5);
+    if (pad && (inFight ? dBase < (this.mode === 'buy' ? 14 : 9) : dBase < 16 || (need > 0 && prof.coins >= need))) return G(pad.x, pad.z, 'buy', 0.5);
 
     // Truhe mitnehmen, wenn sie nah ist
     const a = g.events.active;

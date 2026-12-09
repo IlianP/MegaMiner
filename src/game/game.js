@@ -3,6 +3,7 @@ import { WORLDS, LAYOUT, T, ZONE, TUNING, DIFFICULTY, MODULES, STATS, UPGRADES, 
 import { clamp } from '../util.js';
 import { t, L } from '../i18n.js';
 import { saveProfile } from '../save.js';
+import { checkAchievements } from '../achievements.js';
 import { World } from './world.js';
 import { Rig } from './rig.js';
 import { Fx } from './fx.js';
@@ -422,9 +423,19 @@ export class Game {
     this.playTime += dt;
     if (this.boss.active) this.fightTime += dt;
     this.profile.stats.time += dt; this.wstats.time += dt;
+    this.achT = (this.achT || 0) - dt;
+    if (this.achT <= 0) { this.achT = 2; for (const a of checkAchievements(this.profile)) { this.hud.toast(`${t('achGot')}: ${L(a.name)}`, 'good'); this.audio.play('relic', { vol: 0.5 }); } }
 
     if (this.auto) { const a = this.auto.think(dt); mx = a.x; mz = a.z; action = a.action; }
-    if (action) rig.startTurbo();
+    const shop = this.base.shopPad;
+    // Der Autopilot kauft, sobald er auf dem Feld steht (auch wenn ihn Gegner dort herumschubsen)
+    let botPad = this.auto && this.auto.goal && this.auto.goal.kind === 'buy' ? this.base.padAt(rig.pos.x, rig.pos.z) : null;
+    if (botPad && Math.abs(botPad.x - this.auto.goal.x) > 0.1) botPad = null;
+    // … aber erst nach der Zeit, die ein Mensch zum Lesen und Drücken braucht
+    this.botBuyT = botPad && this.profile.coins >= this.base.padLeft(botPad) ? (this.botBuyT || 0) + dt : 0;
+    if (this.botBuyT > 2) { this.botBuyT = 0; this.base.buy(botPad); }
+    else if (action && shop) this.base.buy(shop);
+    else if (action) rig.startTurbo();
     rig.update(dt, mx, mz);
     if (rig.dead) { this.respawnT -= dt; if (this.respawnT <= 0) this._respawn(); }
     this.world.update(dt, rig.pos.x, rig.pos.z);

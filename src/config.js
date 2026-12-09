@@ -145,7 +145,7 @@ export const WORLDS = [
     budget: { a: 2, b: 5 },
     keys: [{ a: 2.5, r: 19.5 }, { a: 0.4, r: 33.5 }, { a: 4.4, r: 33.5 }],
     relics: [{ a: 4.0, r: 21.5 }, { a: 1.9, r: 36 }, { a: 5.6, r: 37 }],
-    boss: { id: 'warden', name: N('Torwächter', 'Gate Warden'), color: 0x8a5a44, glow: 0xffa040, hp: 1000, r: 2.5, move: 'static',
+    boss: { id: 'warden', name: N('Torwächter', 'Gate Warden'), color: 0x8a5a44, glow: 0xffa040, hp: 1300, r: 2.5, move: 'static',
       patterns: [{ t: 'slam', n: 3, r: 2.2, delay: 1.1, spread: 3.5 }, { t: 'summon', kind: 'chaser', n: 3 }, { t: 'ring', n: 8, r: 1.7, d: 5, waves: 2, delay: 1.0 }] },
     module: 'saws', transition: 'lift',
   },
@@ -239,7 +239,7 @@ export const WORLDS = [
 // Zielkette je Welt. Welt 1 enthält zusätzlich die Einführung. Bohrer-Ziele wechseln sich mit Aufgaben ab,
 // damit nie lange dasselbe Ziel in der Anzeige steht.
 // Die Welten 2 und 4 haben kürzere Wege; etwas größere Aufgaben gleichen die Spielzeit an.
-const PACE = [1, 1.3, 1.1, 1.3, 1];
+const PACE = [2.4, 1.45, 1.15, 1.45, 1];
 
 export function questsFor(w) {
   const L = LEVELS_PER_WORLD * w;
@@ -251,7 +251,7 @@ export function questsFor(w) {
     q.push({ t: 'mine', n: 20, text: N('Fräse dich durch 20 Blöcke', 'Drill through 20 blocks') });
     q.push({ t: 'deliver', n: 15, text: N('Bring das Erz zur Schmelze', 'Take the ore to the smelter') });
     q.push({ t: 'upgrade', id: 'drill', level: 2, text: N('Kaufe ein Bohrer-Upgrade', 'Buy a drill upgrade') });
-    ore(T.B, B, 30);
+    ore(T.B, B, 60);
     up(3, 'für die Wand', 'for the wall');
   } else {
     ore(T.A, A, 80 + 30 * w);
@@ -272,4 +272,21 @@ export function questsFor(w) {
   q.push({ t: 'boss', text: N(`Besiege: ${W.boss.name.de}`, `Defeat: ${W.boss.name.en}`) });
   q.push({ t: 'lift', text: w === 4 ? N('Fahre zur Rakete – geschafft!', 'Drive to the rocket – done!') : w === 3 ? N('Fahre zur Rakete', 'Drive to the rocket') : N('Fahre zum Lift', 'Drive to the lift') });
   return q;
+}
+
+// Was die nächste Stufe eines Upgrades konkret ändert: [Schlüssel für den Text, Wert jetzt, Wert danach, Einheit]
+export function upgradeEffect(id, L) {
+  const r1 = (v) => Math.round(v * 10) / 10;
+  switch (id) {
+    case 'drill': return [['fxDrill', Math.round(STATS.dps(L)), Math.round(STATS.dps(L + 1)), '']];
+    case 'speed': return [['fxSpeed', r1(STATS.speed(L)), r1(STATS.speed(L + 1)), ' m/s']];
+    case 'cargo': return [['fxCargo', STATS.cargo(L), STATS.cargo(L + 1), '']];
+    case 'magnet': return [['fxMagnet', r1(STATS.magnet(L)), r1(STATS.magnet(L + 1)), ' m']];
+    case 'armor': return [['fxArmor', STATS.hp(L), STATS.hp(L + 1), '']];
+    case 'smelter': return [
+      ['fxSmeltValue', '+' + Math.round((STATS.smeltBonus(L) - 1) * 100), '+' + Math.round((STATS.smeltBonus(L + 1) - 1) * 100), ' %'],
+      ['fxSmeltRate', r1(STATS.smeltRate(L)), r1(STATS.smeltRate(L + 1)), '/s'],
+    ];
+    default: return [];
+  }
 }

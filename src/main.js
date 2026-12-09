@@ -8,7 +8,7 @@ import { Menus } from './ui/menus.js';
 import { Travel } from './ui/travel.js';
 import { Game } from './game/game.js';
 import { Autopilot } from './game/autopilot.js';
-import { loadProfile, saveProfile, clearProfile, defaultProfile } from './save.js';
+import { loadProfile, saveProfile, clearProfile, defaultProfile, setActiveSlot } from './save.js';
 import { initLang, setLang, t, L } from './i18n.js';
 import { installDebug } from './debug.js';
 
@@ -71,7 +71,13 @@ function boot() {
     toggleFullscreen() {
       const d = document;
       if (d.fullscreenElement) d.exitFullscreen().catch(() => {});
-      else d.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+      else {
+        // Im Vollbild bleibt die Ausrichtung so, wie man das Gerät gerade hält – sonst kippt das Bild mitten im Spiel
+        d.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => {
+          const o = screen.orientation;
+          if (o && o.lock) o.lock(o.type).catch(() => {});
+        }).catch(() => {});
+      }
     },
 
     setPaused(p) {
@@ -120,9 +126,10 @@ function boot() {
       app.menus.title();
     },
 
-    newGame() {
+    // Mit freiem Platz beginnt das neue Spiel dort, der bisherige Spielstand bleibt liegen
+    newGame(slot = -1) {
       const keep = profile.settings;
-      clearProfile();
+      if (slot >= 0) { saveProfile(profile); setActiveSlot(slot); } else clearProfile();
       const fresh = defaultProfile();
       fresh.settings = keep;
       for (const k of Object.keys(profile)) delete profile[k];
@@ -131,6 +138,7 @@ function boot() {
       game.rig.turbo = 0; game.rig.turboT = 0;
       game.loadWorld(0, {});
       app.startGame();
+      if (slot >= 0) hud.toast(t('newSlotNote', slot + 1), 'good');
     },
 
     setAutopilot(on) { game.auto = on ? new Autopilot(game) : null; },
@@ -151,6 +159,8 @@ function boot() {
   input.onMenu = (what) => { if (!app.menus.open) { app.travel.pad(what); return; } if (what === 'ok') app.menus.activate(); else if (what === 'back') app.menus.back(); else app.menus.move(what === 'down' ? 1 : -1); };
   gfx.onAutoLower = () => hud.toast(t('autoQuality'), 'warn');
 
+  $('shop-buy').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); game.base.buy(); });
+  $('shop').addEventListener('pointerdown', (e) => { e.stopPropagation(); });
   const turbo = $('btn-turbo');
   turbo.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); input.triggerAction(e.pointerType === 'mouse' ? 'mouse' : 'touch'); });
   $('btn-pause').addEventListener('click', () => app.pause());

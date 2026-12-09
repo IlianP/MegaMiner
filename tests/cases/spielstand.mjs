@@ -54,4 +54,41 @@ export default [
       return `vier Plätze mit freigeschalteter Welt und Spielzeit; Export als Datei, Import in Platz 3 ergibt denselben Stand (${before.coins} Münzen, Bohrer ${before.drill}, ${before.time} s); fremde Datei wird abgelehnt; Löschen nach Rückfrage`;
     },
   },
+  {
+    id: 'K10', name: 'Neues Spiel nutzt einen freien Platz; Erfolge, Relikt-Vision und Schmelz-Balken',
+    async run(env) {
+      for (const [name, w, h] of [['hoch', 412, 915], ['quer', 915, 412]]) {
+        const g = await openGame(env, { query: 'debug=1&q=low&lang=de', start: true, view: { w, h, touch: true } });
+        const page = g.page;
+        await page.evaluate(async () => { __mm.coins(4321); await __mm.run(2); __mm.game.save(); __mm.app.toTitle(); });
+        // Spielstand-Knöpfe dürfen sich nicht überlappen oder abgeschnitten sein
+        await page.click('[data-a="saves"]');
+        const bad = await page.$$eval('.slot .row', (rows) => rows.flatMap((r) => { const b = [...r.querySelectorAll('.btn')].map((e) => ({ t: e.textContent.trim(), r: e.getBoundingClientRect(), cut: e.scrollWidth > e.clientWidth + 1 })); const out = b.filter((x) => x.cut).map((x) => x.t); for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) { const A = b[i].r, B = b[j].r; if (A.left < B.right - 1 && B.left < A.right - 1 && A.top < B.bottom - 1 && B.top < A.bottom - 1) out.push(b[i].t + '/' + b[j].t); } return out; }));
+        ok(bad.length === 0, `${name}: Knöpfe überlappen oder sind abgeschnitten: ${bad.join(', ')}`);
+        await page.screenshot({ path: `${env.out}/k10-spielstaende-${name}.png` });
+        await page.keyboard.press('Escape');
+        await page.click('[data-a="achs"]');
+        ok(await page.$$eval('.ach', (e) => e.length) >= 10, `${name}: Erfolge fehlen`);
+        await page.screenshot({ path: `${env.out}/k10-erfolge-${name}.png` });
+        await page.click('[data-a="achs-back"]');
+        // Neues Spiel: ohne Rückfrage auf Platz 2, Platz 1 bleibt
+        await page.click('[data-a="new"]');
+        await page.waitForFunction(() => __mm.game.state === 'play');
+        const st = await page.evaluate(() => ({ slot: localStorage.getItem('megaminer.slot'), old: JSON.parse(localStorage.getItem('megaminer.save.v1')).coins, coins: __mm.game.profile.coins, toast: document.getElementById('toasts').textContent }));
+        ok(st.slot === '1' && Math.round(st.old) === 4321 && st.coins === 0, `${name}: neuer Platz ${JSON.stringify(st)}`);
+        ok(/bleibt erhalten/.test(st.toast), `${name}: Hinweis fehlt (${st.toast})`);
+        // Schmelz-Balken
+        await page.evaluate(async () => { __mm.game.rig.setCargo(40, 400, Array(40).fill(10)); __mm.tp(-3.6, -0.6); await __mm.run(2.5); __mm.app.external = false; });
+        await page.waitForFunction(() => !document.getElementById('smeltbar').classList.contains('hidden') && parseInt(document.getElementById('sb-fill').style.width, 10) > 0, null, { timeout: 8000 });
+        // Relikt-Vision
+        await page.evaluate(() => __mm.app.menus.pause());
+        await page.click('[data-a="vision"]');
+        const px = await page.$eval('#vision-c', (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const set = new Set(); for (let i = 0; i < d.length; i += 4 * 97) set.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4)); return set.size; });
+        ok(px >= 4, `${name}: Vision ist leer (${px} Farben)`);
+        await page.screenshot({ path: `${env.out}/k10-vision-${name}.png` });
+        await g.close();
+      }
+      return 'Hoch- und Querformat: Knöpfe der Spielstände sauber, Erfolge-Seite, neues Spiel landet ohne Rückfrage auf Platz 2 mit Hinweis, Schmelz-Balken läuft, Relikt-Vision zeigt einen Kartenausschnitt';
+    },
+  },
 ];

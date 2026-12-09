@@ -17,9 +17,9 @@ export class Base {
     this.game = game;
     this.group = new THREE.Group();
     game.gfx.scene.add(this.group);
-    this.queue = 0; this.queueValue = 0; this.smeltAcc = 0; this.pending = 0; this.pendT = 0;
+    this.queue = 0; this.queueValue = 0; this.batch = 0; this.smeltAcc = 0; this.pending = 0; this.pendT = 0;
     this.unloadRate = 0; this.unloadAcc = 0; this.unloadStep = 0;
-    this.payStep = 0; this.liftHold = 0; this.liftAsked = false;
+    this.payStep = 0; this.liftHold = 0; this.liftAsked = false; this.shopPad = null;
     this._buildSmelter();
     this._buildMarkers();
     this._buildPads();
@@ -206,7 +206,7 @@ export class Base {
       if (n > 0) {
         this.unloadAcc -= n;
         const got = rig.takeCargo(n);
-        this.queue += got.n; this.queueValue += got.value;
+        this.queue += got.n; this.queueValue += got.value; this.batch += got.n;
         g.emit('deliver', got.n);
         // Flugbogen zum Trichter (ein sichtbarer Würfel je Schub)
         const H = this.hopper;
@@ -220,6 +220,7 @@ export class Base {
 
     // Schmelzen
     const working = this.queue > 0;
+    if (!working) this.batch = 0; else if (this.batch < this.queue) this.batch = this.queue;
     if (working) {
       const rate = STATS.smeltRate(prof.levels.smelter) * (1 + this.queue / 400);
       this.smeltAcc += rate * dt;
@@ -246,34 +247,19 @@ export class Base {
     this.smelterMat.userData.glow.value = working ? 2.4 + Math.sin(g.time * 16) * 0.5 : 1.0;
     this.smelter.scale.y = 1 + (working ? Math.sin(g.time * 26) * 0.012 : 0);
 
-    // Kauffelder: stehen bleiben lässt Münzen hineinfließen
+    // Kauffelder: kurz stehen bleiben öffnet das Kauf-Fenster; gekauft wird erst auf Knopfdruck
+    let shop = null;
     for (const pad of this.pads) {
       const inside = !rig.dead && Math.abs(rx - pad.x) < PAD_W / 2 && Math.abs(rz - pad.z) < PAD_H / 2;
-      if (inside !== pad.inside) { pad.inside = inside; pad.rate = 0; if (inside) g.audio.play('uiOpen', { vol: 0.5 }); }
-      if (inside && rig.speedNow < 3.2) {
-        const cost = this.padCost(pad);
-        const paid = prof.paid[pad.u.id] || 0;
-        const left = cost - paid;
-        if (prof.coins > 0 && left > 0) {
-          pad.rate = Math.min(cost * 1.6, pad.rate + cost * dt * 2.2);
-          const pay = Math.min(left, prof.coins, Math.max(1, pad.rate * dt));
-          prof.coins -= pay; prof.paid[pad.u.id] = paid + pay;
-          pad.tick = (pad.tick || 0) - dt;
-          if (pad.tick <= 0) {
-            pad.tick = 0.055;
-            this.payStep = Math.min(14, Math.floor(((paid + pay) / cost) * 14));
-            g.audio.play('pay', { step: this.payStep, vol: 0.6 });
-            g.fx.sparks(pad.x + (Math.random() - 0.5) * 1.6, 0.2, pad.z + (Math.random() - 0.5) * 1.6, 0xffd23a, 1, 0.5);
-          }
-          g.hud.coinsDirty = true;
-          if (prof.paid[pad.u.id] >= cost - 1e-6) this._buy(pad);
-        } else if (left > 0 && !pad.denied) { pad.denied = true; g.audio.play('denied', { vol: 0.6 }); }
-      } else pad.denied = false;
+      if (inside !== pad.inside) { pad.inside = inside; pad.dwell = 0; }
+      if (inside && rig.speedNow < 3.2) { pad.dwell = (pad.dwell || 0) + dt; if (pad.dwell > 0.2) shop = pad; }
+      else if (!inside) pad.dwell = 0;
       if (pad.pulse > 0) pad.pulse = Math.max(0, pad.pulse - dt * 2);
       const s = 1 + pad.pulse * 0.25 + (inside ? 0.04 : 0);
       pad.mesh.scale.set(s, 1, s);
       this._drawPad(pad);
     }
+    if (shop !== this.shopPad) { this.shopPad = shop; if (shop) g.audio.play('uiOpen', { vol: 0.5 }); }
 
     // Lift
     const open = g.liftOpen;
@@ -288,6 +274,21 @@ export class Base {
     } else { this.liftHold = 0; this.liftAsked = false; }
     this.liftMesh.scale.setScalar(1 + (open ? Math.sin(g.time * 4) * 0.03 : 0));
     if (open && Math.random() < dt * 6) g.fx.ember(Lf.x + (Math.random() - 0.5) * Lf.r * 1.6, 0.2, Lf.z + (Math.random() - 0.5) * Lf.r * 1.6, 0x5dff9a, 3);
+  }
+
+  padAt(x, z) { return this.pads.find((p) => Math.abs(x - p.x) < PAD_W / 2 && Math.abs(z - p.z) < PAD_H / 2) || null; }
+  padLeft(pad) { return Math.max(0, this.padCost(pad) - (this.game.profile.paid[pad.u.id] || 0)); }
+
+  // Kauf im offenen Kauf-Fenster (Knopf oder Aktionstaste)
+  buy(pad = this.shopPad) {
+    const g = this.game, prof = g.profile;
+    if (!pad || g.state !== 'play') return false;
+    const left = this.padLeft(pad);
+    if (prof.coins + 1e-6 < left) { g.audio.play('denied', { vol: 0.6 }); return false; }
+    prof.coins = Math.max(0, prof.coins - left);
+    g.hud.coinsDirty = true;
+    this._buy(pad);
+    return true;
   }
 
   _buy(pad) {

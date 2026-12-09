@@ -1,6 +1,7 @@
 // Menüs: Titel, Pause mit Einstellungen, Weltkarte, Abspann. Alles in einem Overlay,
 // bedienbar mit Finger, Maus, Tastatur (Pfeile, Enter, Esc) und Gamepad.
-import { WORLDS, DIFFICULTY } from '../config.js';
+import { WORLDS, DIFFICULTY, GRID, T, ZONE } from '../config.js';
+import { ACHIEVEMENTS, achieved } from '../achievements.js';
 import { t, L, getLang } from '../i18n.js';
 import { iconSvg } from '../icons.js';
 import { fmt } from '../util.js';
@@ -89,7 +90,7 @@ export class Menus {
         <button class="btn ghost" data-a="settings">${t('settings')}</button>
         ${has ? `<button class="btn ghost" data-a="new">${t('newGame')}</button>` : ''}
       </div>
-      <div class="row"><button class="btn ghost" data-a="saves">${t('saves')}</button></div>
+      <div class="row"><button class="btn ghost" data-a="saves">${t('saves')}</button><button class="btn ghost" data-a="achs">${t('achs')}</button></div>
       <div class="title-hint">${t(hint)}</div>
     </div>`);
   }
@@ -163,8 +164,77 @@ export class Menus {
       <h2>${t('paused')}</h2>
       <button class="btn primary" data-a="resume">${t('resume')}</button>
       ${this._settings()}
-      <div class="row" style="margin-top:1em"><button class="btn ghost" data-a="title">${t('toTitle')}</button></div>
+      <div class="row" style="margin-top:1em">
+        <button class="btn ghost" data-a="achs">${t('achs')}</button>
+        ${this._visionRelic() ? `<button class="btn ghost" data-a="vision">${iconSvg('relic')} ${t('vision')}</button>` : ''}
+        <button class="btn ghost" data-a="title">${t('toTitle')}</button>
+      </div>
     </div>`);
+  }
+
+  // ---------- Erfolge und Statistik ----------
+  achievements() {
+    const prof = this.app.profile, s = prof.stats;
+    const from = this.kind === 'pause' || this._achFrom === 'pause' ? 'pause' : 'title';
+    this._achFrom = from;
+    const time = (sec) => { const m = Math.floor(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
+    const relics = prof.relics.reduce((n, r) => n + r.length, 0);
+    const cells = [[t('playTime'), time(s.time)], [t('stBlocks'), fmt(s.blocks)], [t('stKills'), fmt(s.kills)], [t('stEarned'), fmt(Math.round(s.earned))],
+      [t('stCombo'), s.bestCombo], [t('stDeaths'), s.deaths], [t('relics'), `${relics}/15`], [t('stWorlds'), `${prof.done.filter(Boolean).length}/5`]];
+    const got = ACHIEVEMENTS.filter((a) => achieved(a, prof)).length;
+    const list = ACHIEVEMENTS.map((a) => {
+      const v = Math.min(a.goal, a.val(prof)), ok = v >= a.goal;
+      return `<div class="ach${ok ? ' got' : ''}"><b>${L(a.name)}</b><small>${L(a.text)}</small><em>${ok ? iconSvg('check') : `${fmt(Math.floor(v))}/${fmt(a.goal)}`}</em><i style="width:${Math.round(v / a.goal * 100)}%"></i></div>`;
+    }).join('');
+    this._show('achs', `<div class="card wide">
+      <h2>${t('achs')} <small style="font-size:.6em;color:var(--dim)">${got}/${ACHIEVEMENTS.length}</small></h2>
+      <div class="stats">${cells.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+      <div class="achs">${list}</div>
+      <div class="row" style="margin-top:1em"><button class="btn primary" data-a="achs-back">${t('close')}</button></div>
+    </div>`);
+  }
+
+  // ---------- Relikt-Vision: ein Ausschnitt der Umgebung als Rätsel, ohne Pfeil ----------
+  _visionRelic() {
+    const g = this.app.game, w = g.world;
+    if (!w || g.state === 'idle') return null;
+    const found = this.app.profile.relics[g.worldIndex];
+    return w.relicCells.find((c) => !found.includes(c.n)) || null;
+  }
+
+  vision() {
+    const k = this._visionRelic();
+    if (!k) { this.pause(); return; }
+    const g = this.app.game, w = g.world, W = GRID.W, H = GRID.H, N = 9, px = 36;
+    const zone = w.zone[k.idx] === ZONE.A ? 'visionA' : 'visionB';
+    this._show('vision', `<div class="card">
+      <h2>${t('vision')}</h2>
+      <p>${t('visionInfo')}</p>
+      <canvas class="vision" id="vision-c" width="${N * px}" height="${N * px}"></canvas>
+      <p class="note">${t(zone)}</p>
+      <div class="row"><button class="btn primary" data-a="vision-back">${t('close')}</button></div>
+    </div>`);
+    // Das Relikt liegt irgendwo im Bild, nicht in der Mitte – der Versatz ist je Relikt fest
+    const i0 = (k.idx % W) - 2 - (k.idx * 7 + k.n * 3) % 5, j0 = ((k.idx / W) | 0) - 2 - (k.idx * 13 + k.n * 5) % 5;
+    const c = document.getElementById('vision-c').getContext('2d');
+    const pal = WORLDS[g.worldIndex].pal;
+    c.fillStyle = css(pal.ground2); c.fillRect(0, 0, N * px, N * px);
+    const near = (i, j) => { for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const tt = w.type[(j + b) * W + i + a]; if (tt && tt !== T.RELIC) return tt; } return T.A; };
+    for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
+      const i = i0 + a, j = j0 + b;
+      if (i < 0 || j < 0 || i >= W || j >= H) continue;
+      let tt = w.type[j * W + i];
+      if (tt === T.RELIC) tt = near(i, j);       // das Relikt selbst verrät die Vision nicht
+      if (!tt) continue;
+      const o = w.ores[tt]; if (!o) continue;
+      const x = a * px, y = b * px;
+      c.fillStyle = css(o.color); c.fillRect(x + 2, y + 2, px - 4, px - 4);
+      c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(x + 2, y + 2, px - 4, 5);
+      c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(x + 2, y + px - 8, px - 4, 6);
+    }
+    const v = c.createRadialGradient(N * px / 2, N * px / 2, N * px * 0.25, N * px / 2, N * px / 2, N * px * 0.72);
+    v.addColorStop(0, 'rgba(20,10,40,0)'); v.addColorStop(1, 'rgba(20,10,40,0.85)');
+    c.fillStyle = v; c.fillRect(0, 0, N * px, N * px);
   }
 
   settings() {
@@ -206,6 +276,10 @@ export class Menus {
     if (b.dataset.a && b.dataset.a.startsWith('slot-')) { this._slotAction(b); return; }
     switch (b.dataset.a) {
       case 'saves': this.saves(); break;
+      case 'achs': this.achievements(); break;
+      case 'achs-back': { const f = this._achFrom; this._achFrom = null; if (f === 'pause') this.pause(); else this.title(); break; }
+      case 'vision': this.vision(); break;
+      case 'vision-back': this.pause(); break;
       case 'play': app.startGame(); break;
       case 'resume': app.resume(); break;
       case 'settings': this.settings(); break;
@@ -215,6 +289,8 @@ export class Menus {
       case 'ng': this.close(); app.game.startNgPlus(); app.travel.go(0, null); break;
       case 'fs': app.toggleFullscreen(); break;
       case 'new': {
+        const free = slotInfos().findIndex((f) => !f);
+        if (free >= 0) { app.newGame(free); break; }
         const row = document.getElementById('title-row');
         row.innerHTML = `<span style="align-self:center;font-weight:800;text-shadow:0 2px 5px #000">${t('newGameAsk')}</span><button class="btn ghost" data-a="new-yes">${t('yes')}</button><button class="btn ghost" data-a="new-no">${t('no')}</button>`;
         row.querySelector('[data-a="new-no"]').focus({ preventScroll: true });
@@ -247,7 +323,7 @@ export class Menus {
   // Ansicht nach einem Sprachwechsel neu aufbauen
   _again() {
     const k = this.kind;
-    if (k === 'title') this.title(); else if (k === 'pause') this.pause(); else if (k === 'settings') this.settings(); else if (k === 'map') this.worldMap(); else if (k === 'saves') this.saves();
+    if (k === 'title') this.title(); else if (k === 'pause') this.pause(); else if (k === 'settings') this.settings(); else if (k === 'map') this.worldMap(); else if (k === 'saves') this.saves(); else if (k === 'achs') this.achievements(); else if (k === 'vision') this.vision();
   }
 
   _focusables() { return [...this.el.querySelectorAll('button:not([disabled]), input')]; }
@@ -265,7 +341,9 @@ export class Menus {
   back() {
     const k = this.kind;
     if (k === 'pause' || k === 'map') this.app.resume();
-    else if (k === 'settings') this.title();
+    else if (k === 'settings' || k === 'saves') this.title();
+    else if (k === 'vision') this.pause();
+    else if (k === 'achs') { const f = this._achFrom; this._achFrom = null; if (f === 'pause') this.pause(); else this.title(); }
   }
 
   _key(e) {
