@@ -104,8 +104,9 @@ function boot() {
       input.enabled = true;
       app.hasSave = true;
       audio.play('worldIntro', { world: game.worldIndex });
-      if (app.ngNote) { app.ngNote = false; hud.banner(t('ngHardNote'), 'good'); }
-      hud.banner(L(game.worldCfg.name), 'good');
+      // Der Hinweis zur umgestellten Runde ersetzt einmalig den Weltnamen und bleibt länger stehen
+      if (app.ngNote) { app.ngNote = false; hud.banner(t('ngHardNote'), 'good'); hud._bannerT = 7; }
+      else hud.banner(L(game.worldCfg.name), 'good');
       game.save();
     },
 

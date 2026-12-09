@@ -145,6 +145,20 @@ export default [
       ok(await page.$('[data-a="diag"]'), 'Diagnose-Knopf fehlt im Pausenmenü');
       await page.screenshot({ path: `${env.out}/k11-pause.png` });
       await g.close();
+      // Älterer Neues-Spiel+-Stand in einer Welt, die mit dem Bohrer nicht mehr zu schaffen ist: Runde beginnt in Welt 1, Hinweis bleibt sichtbar
+      const g2 = await openGame(env, { query: 'debug=1&q=low&lang=de', start: true, view: { w: 412, h: 915, touch: true } });
+      await g2.page.evaluate(async () => {
+        const G = __mm.game, p = G.profile;
+        __mm.levels({ drill: 25, speed: 24, cargo: 24, magnet: 24, armor: 24, smelter: 24 });
+        p.ngPlus = 1; delete p.ngHard; p.world = 2; p.maxWorld = 2; p.done = [true, true, false, false, false];
+        G.save();
+      });
+      await g2.page.goto(g2.page.url().replace('fresh=1&', ''), { waitUntil: 'load' });
+      await g2.page.waitForFunction(() => window.__mm && __mm.game.worldIndex >= 0);
+      const mig = await g2.page.evaluate(() => { const p = __mm.game.profile; __mm.start(); return { world: __mm.game.worldIndex, max: p.maxWorld, drill: p.levels.drill, hard: p.ngHard, banner: document.getElementById('banner').textContent }; });
+      ok(mig.world === 0 && mig.max === 0 && mig.drill === 25 && mig.hard === true, `Umstellung alter Stand: ${JSON.stringify(mig)}`);
+      ok(/Runde 2/.test(mig.banner), `Hinweis zur Umstellung wird überdeckt („${mig.banner}“)`);
+      await g2.close();
       return `zweite Runde: Boss hält ${secs.toFixed(0)} s Dauerfeuer aus, Ziele ab Bohrer 26; Erfolge bleiben erhalten; Zeit steht in allen Menüs; Diagnose kopierbar`;
     },
   },
