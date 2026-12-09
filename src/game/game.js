@@ -431,7 +431,9 @@ export class Game {
     // Der Autopilot kauft, sobald er auf dem Feld steht (auch wenn ihn Gegner dort herumschubsen)
     let botPad = this.auto && this.auto.goal && this.auto.goal.kind === 'buy' ? this.base.padAt(rig.pos.x, rig.pos.z) : null;
     if (botPad && Math.abs(botPad.x - this.auto.goal.x) > 0.1) botPad = null;
-    if (botPad && this.profile.coins >= this.base.padLeft(botPad)) this.base.buy(botPad);
+    // … aber erst nach der Zeit, die ein Mensch zum Lesen und Drücken braucht
+    this.botBuyT = botPad && this.profile.coins >= this.base.padLeft(botPad) ? (this.botBuyT || 0) + dt : 0;
+    if (this.botBuyT > 2) { this.botBuyT = 0; this.base.buy(botPad); }
     else if (action && shop) this.base.buy(shop);
     else if (action) rig.startTurbo();
     rig.update(dt, mx, mz);
