@@ -38,11 +38,20 @@ async function playWith(env, kind, view) {
     // 4) Kaufen: aufs Bohrer-Feld fahren und stehen bleiben
     await page.evaluate(() => { __mm.coins(500); });
     const pad = await page.evaluate(() => { const p = __mm.game.base.pads.find((q) => q.u.id === 'drill'); return { x: p.x, z: p.z }; });
-    ok(await driveTo(page, kind, pad.x, pad.z, { timeout: 15000, stopR: 0.6, until: '__mm.snapshot().levels.drill >= 2' }), `${kind}: Kauffeld nicht erreicht`);
+    ok(await driveTo(page, kind, pad.x, pad.z, { timeout: 15000, stopR: 0.6, until: '!!__mm.game.base.shopPad' }), `${kind}: Kauffeld nicht erreicht`);
+    // stehen bleiben öffnet das Kauf-Fenster; gekauft wird erst auf Knopfdruck
+    await page.waitForSelector('#shop:not(.hidden)', { timeout: 8000 });
+    await sleep(700);
+    ok((await page.evaluate(() => __mm.snapshot().levels.drill)) === 1, `${kind}: Kauf ohne Knopfdruck`);
+    const shopText = await page.$eval('#shop', (e) => e.textContent);
+    ok(/Bohrkraft/.test(shopText) && /10 → 12/.test(shopText), `${kind}: Kauf-Fenster erklärt die Stufe nicht: ${shopText}`);
+    if (kind === 'keyboard') await page.keyboard.press('Space'); else await press.button(page, kind, '#shop-buy');
     await page.waitForFunction(() => __mm.snapshot().levels.drill >= 2, null, { timeout: 8000 });
     steps.push('kaufen');
 
-    // 5) Turbo
+    // 5) Turbo (erst vom Kauffeld herunter: dort kauft die Aktionstaste)
+    ok(await driveTo(page, kind, 0, 2.2, { timeout: 15000, stopR: 0.9 }), `${kind}: kommt vom Kauffeld nicht weg`);
+    await page.waitForFunction(() => !__mm.game.base.shopPad, null, { timeout: 4000 });
     await page.evaluate(() => { __mm.turbo(100); });
     if (kind === 'keyboard') await page.keyboard.press('Space');
     else if (kind === 'mouse') await page.mouse.click(view.w * 0.5, view.h * 0.45, { button: 'right' });

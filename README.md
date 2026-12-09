@@ -15,7 +15,7 @@ Alle Grafiken, Klänge und die Musik entstehen im Code; es gibt keine Bilddateie
 | Tastatur | WASD oder Pfeiltasten | Leertaste | Esc oder P, Ton mit M |
 | Gamepad | linker Stick | A | Start |
 
-Gebohrt wird von selbst, sobald der Rover gegen Gestein fährt. Gekauft wird, indem man auf einem Kauffeld stehen bleibt.
+Gebohrt wird von selbst, sobald der Rover gegen Gestein fährt. Wer auf einem Kauffeld kurz stehen bleibt, bekommt ein Kauf-Fenster mit den genauen Werten; gekauft wird erst mit dem Knopf darin (Leertaste, rechte Maustaste, A oder Antippen).
 
 ## Start
 

@@ -239,7 +239,7 @@ export const WORLDS = [
 // Zielkette je Welt. Welt 1 enthält zusätzlich die Einführung. Bohrer-Ziele wechseln sich mit Aufgaben ab,
 // damit nie lange dasselbe Ziel in der Anzeige steht.
 // Die Welten 2 und 4 haben kürzere Wege; etwas größere Aufgaben gleichen die Spielzeit an.
-const PACE = [1, 1.3, 1.1, 1.3, 1];
+const PACE = [1.75, 1.3, 1.1, 1.4, 1];
 
 export function questsFor(w) {
   const L = LEVELS_PER_WORLD * w;
@@ -251,7 +251,7 @@ export function questsFor(w) {
     q.push({ t: 'mine', n: 20, text: N('Fräse dich durch 20 Blöcke', 'Drill through 20 blocks') });
     q.push({ t: 'deliver', n: 15, text: N('Bring das Erz zur Schmelze', 'Take the ore to the smelter') });
     q.push({ t: 'upgrade', id: 'drill', level: 2, text: N('Kaufe ein Bohrer-Upgrade', 'Buy a drill upgrade') });
-    ore(T.B, B, 30);
+    ore(T.B, B, 45);
     up(3, 'für die Wand', 'for the wall');
   } else {
     ore(T.A, A, 80 + 30 * w);
@@ -272,4 +272,21 @@ export function questsFor(w) {
   q.push({ t: 'boss', text: N(`Besiege: ${W.boss.name.de}`, `Defeat: ${W.boss.name.en}`) });
   q.push({ t: 'lift', text: w === 4 ? N('Fahre zur Rakete – geschafft!', 'Drive to the rocket – done!') : w === 3 ? N('Fahre zur Rakete', 'Drive to the rocket') : N('Fahre zum Lift', 'Drive to the lift') });
   return q;
+}
+
+// Was die nächste Stufe eines Upgrades konkret ändert: [Schlüssel für den Text, Wert jetzt, Wert danach, Einheit]
+export function upgradeEffect(id, L) {
+  const r1 = (v) => Math.round(v * 10) / 10;
+  switch (id) {
+    case 'drill': return [['fxDrill', Math.round(STATS.dps(L)), Math.round(STATS.dps(L + 1)), '']];
+    case 'speed': return [['fxSpeed', r1(STATS.speed(L)), r1(STATS.speed(L + 1)), ' m/s']];
+    case 'cargo': return [['fxCargo', STATS.cargo(L), STATS.cargo(L + 1), '']];
+    case 'magnet': return [['fxMagnet', r1(STATS.magnet(L)), r1(STATS.magnet(L + 1)), ' m']];
+    case 'armor': return [['fxArmor', STATS.hp(L), STATS.hp(L + 1), '']];
+    case 'smelter': return [
+      ['fxSmeltValue', '+' + Math.round((STATS.smeltBonus(L) - 1) * 100), '+' + Math.round((STATS.smeltBonus(L + 1) - 1) * 100), ' %'],
+      ['fxSmeltRate', r1(STATS.smeltRate(L)), r1(STATS.smeltRate(L + 1)), '/s'],
+    ];
+    default: return [];
+  }
 }

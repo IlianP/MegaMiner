@@ -217,7 +217,7 @@ input[type=range] { flex: 1; height: 48px; min-height: 48px; accent-color: var(-
 .slot-info { display: flex; flex-direction: column; gap: 0.15em; margin: 0.4em 0 0.6em; font-size: 0.9em; color: #dfe8f5; }
 .slot .row { flex-wrap: wrap; gap: 0.4em; }
 .slot .row { flex-direction: row; }
-.slot .btn { font-size: 0.82em; padding-inline: 0.5em; flex: 1 1 0; width: auto; min-width: 0; }
+.slot .btn { font-size: 0.82em; padding-inline: 0.7em; flex: 1 1 auto; width: auto; min-width: max-content; white-space: nowrap; }
 .btn.warn { background: #c8402f; color: #fff; }
 
 /* Zweiter Pfeil: zeigt zum laufenden Ereignis */
@@ -227,6 +227,25 @@ input[type=range] { flex: 1; height: 48px; min-height: 48px; accent-color: var(-
 /* Leben und Ladung direkt über dem Rover */
 #rigbars { position: absolute; left: 0; top: 0; width: 5.4em; margin-left: -2.7em; display: flex; flex-direction: column; gap: 2px; pointer-events: none; transition: opacity 0.3s; }
 #rigbars.calm { opacity: 0.6; }
+#smeltbar { position: absolute; left: 0; top: 0; width: 6em; margin-left: -3em; pointer-events: none; }
+.rb.smelt { height: 0.6em; }
+.rb.smelt i { background: linear-gradient(90deg, #ff8a2a, #ffd23a); transition: width 0.2s linear; }
+/* Erfolge und Statistik */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: 0.4em; margin: 0.5em 0 0.8em; }
+.stats div { padding: 0.45em 0.6em; border-radius: 0.8em; background: rgba(255, 255, 255, 0.06); display: flex; flex-direction: column; }
+.stats span { font-size: 0.78em; color: var(--dim); }
+.stats b { font-size: 1.1em; }
+.achs { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: 0.4em; max-height: 46vh; overflow-y: auto; }
+.ach { position: relative; padding: 0.5em 0.7em 0.7em; border-radius: 0.8em; border: 2px solid var(--line); background: rgba(255, 255, 255, 0.04); text-align: left; overflow: hidden; }
+.ach b { display: block; }
+.ach small { color: var(--dim); }
+.ach em { position: absolute; right: 0.6em; top: 0.45em; font-style: normal; font-size: 0.8em; font-weight: 800; color: var(--dim); }
+.ach i { position: absolute; left: 0; bottom: 0; height: 0.22em; background: #4fd8ff; }
+.ach.got { border-color: var(--gold); background: rgba(255, 210, 58, 0.1); }
+.ach.got em { color: var(--gold); }
+.ach.got i { background: var(--gold); }
+/* Relikt-Vision */
+.vision { display: block; width: min(70vw, 46vh, 19em); aspect-ratio: 1; margin: 0.6em auto; border-radius: 1em; border: 2px solid var(--line); image-rendering: auto; }
 .rb { position: relative; height: 0.5em; border-radius: 1em; background: rgba(10, 14, 22, 0.72); border: 1px solid rgba(255, 255, 255, 0.28); overflow: hidden; }
 .rb i { display: block; height: 100%; width: 100%; border-radius: 1em; }
 .rb.hp { height: 0.95em; }
@@ -234,3 +253,17 @@ input[type=range] { flex: 1; height: 48px; min-height: 48px; accent-color: var(-
 .rb.hp b { position: absolute; inset: 0; text-align: center; font-size: 0.72em; line-height: 1.2; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000; }
 .rb.cargo i { background: linear-gradient(90deg, #4fd8ff, #5dffb0); }
 .rb.cargo.full i { background: linear-gradient(90deg, #ffd23a, #ff9a2a); }
+
+/* Kauf-Fenster am Kauffeld */
+#shop { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); width: min(88vw, 21em); padding: 0.7em 0.85em 0.8em; pointer-events: auto; z-index: 3; }
+.shop-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8em; }
+.shop-head b { font-size: 1.15em; }
+.shop-head span { color: var(--yellow); font-weight: 800; }
+#shop p { margin: 0.25em 0 0.5em; font-size: 0.88em; color: #cfdaea; line-height: 1.3; }
+#shop-fx div { display: flex; justify-content: space-between; gap: 1em; font-size: 0.95em; padding: 0.12em 0; }
+#shop-fx em { font-style: normal; color: #7dffb0; }
+#shop-buy { width: 100%; margin-top: 0.6em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1em; }
+#shop-buy svg { width: 1.1em; height: 1.1em; vertical-align: -0.18em; }
+#shop-buy small { font-size: 0.7em; opacity: 0.75; font-weight: 700; }
+#shop-buy.off { background: rgba(255, 255, 255, 0.1); color: #ffb0a4; box-shadow: none; }
+@media (orientation: landscape) and (max-height: 520px) { #shop { top: auto; bottom: calc(var(--sab) + 0.6em); left: calc(var(--sal) + 0.8em); transform: none; width: min(46vw, 20em); } }
