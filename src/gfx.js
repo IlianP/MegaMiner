@@ -8,7 +8,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
 // Begrenzt sehr helle Flächen vor dem Leuchteffekt, damit vom Scheinwerfer angestrahlte Blöcke nicht alles überstrahlen.
 const ClampShader = {
-  uniforms: { tDiffuse: { value: null }, uMax: { value: 1.7 } },
+  uniforms: { tDiffuse: { value: null }, uMax: { value: 1.25 } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: 'uniform sampler2D tDiffuse; uniform float uMax; varying vec2 vUv; void main() { vec4 c = texture2D(tDiffuse, vUv); float m = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(m > uMax ? c.rgb * (uMax / m) : c.rgb, c.a); }',
 };
@@ -130,11 +130,11 @@ export class Gfx {
     this.fog.color.set(p.fog);
     this.hemi.color.set(p.hemiSky); this.hemi.groundColor.set(p.hemiGround); this.hemi.intensity = p.hemi;
     this.sun.color.set(p.sun); this.sun.intensity = p.sunI;
-    this.spot.intensity = W.dark > 0 ? 170 * W.dark : 0;
+    this.spot.intensity = W.dark > 0 ? 55 * W.dark : 0;
     this.glow.color.set(p.accent);
     this.baseGlow = W.dark > 0 ? 6 * W.dark : 0;
     this.glow.intensity = this.baseGlow;
-    if (this.bloom) this.bloom.strength = W.dark > 0 ? 0.2 : 0.14;
+    if (this.bloom) this.bloom.strength = W.dark > 0 ? 0.1 : 0.12;
     this.worldDark = W.dark;
   }
 

@@ -154,7 +154,7 @@ export const WORLDS = [
     dark: 1, seed: 23,
     pal: { ground: 0x3b3470, ground2: 0x28234f, fog: 0x120e2a, bg: 0x120e2a, hemiSky: 0x7a6cff, hemiGround: 0x1a1535, hemi: 0.55, sun: 0x9f8cff, sunI: 0.75, accent: 0xb05cff, baseFloor: 0x4a4288 },
     ores: oresFor(1,
-      ore('Quarz', 'Quartz', 0xdfe6ff, 'crystal', 0, 0, 0, 0.3, 0.2),
+      ore('Quarz', 'Quartz', 0xa9b6ea, 'crystal', 0, 0, 0, 0.3, 0.2),
       ore('Amethyst', 'Amethyst', 0xb45cff, 'crystal', 0, 0, 0, 0.75, 0.2),
       ore('Smaragd', 'Emerald', 0x2fe58c, 'crystal', 0, 0, 0, 0.85, 0.2),
       { ...ore('Schieferwand', 'Slate wall', 0x34335a, 'rock'), bedrock: 0x1c1838 }),
