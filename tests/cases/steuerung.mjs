@@ -31,14 +31,14 @@ async function playWith(env, kind, view) {
     steps.push(`fräsen (${s.blocks} Blöcke)`);
 
     // 3) Abliefern
-    await driveTo(page, kind, -3.6, -0.6, { timeout: 15000, stopR: 0.8 });
+    ok(await driveTo(page, kind, -3.6, -0.6, { timeout: 15000, stopR: 0.8, until: '(__mm.log.counts.deliver || 0) > 0' }), `${kind}: Schmelze nicht erreicht`);
     await page.waitForFunction(() => (__mm.log.counts.deliver || 0) > 0, null, { timeout: 8000 });
     steps.push('abliefern');
 
     // 4) Kaufen: aufs Bohrer-Feld fahren und stehen bleiben
     await page.evaluate(() => { __mm.coins(500); });
     const pad = await page.evaluate(() => { const p = __mm.game.base.pads.find((q) => q.u.id === 'drill'); return { x: p.x, z: p.z }; });
-    await driveTo(page, kind, pad.x, pad.z, { timeout: 15000, stopR: 0.6 });
+    ok(await driveTo(page, kind, pad.x, pad.z, { timeout: 15000, stopR: 0.6, until: '__mm.snapshot().levels.drill >= 2' }), `${kind}: Kauffeld nicht erreicht`);
     await page.waitForFunction(() => __mm.snapshot().levels.drill >= 2, null, { timeout: 8000 });
     steps.push('kaufen');
 

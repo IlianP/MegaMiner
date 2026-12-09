@@ -66,7 +66,7 @@ export async function driveTo(page, kind, tx, tz, opts = {}) {
     if (!cdp) cdp = await page.context().newCDPSession(page);
     await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
   };
-  let reached = false, mouseDown = false;
+  let reached = false, mouseDown = false, tick = 0;
   try {
     while (Date.now() - t0 < timeout) {
       const s = await page.evaluate(() => { const r = __mm.game.rig, i = __mm.input; return { x: r.pos.x, z: r.pos.z, sx: i._rig ? i._rig.x : innerWidth / 2, sy: i._rig ? i._rig.y : innerHeight / 2, state: __mm.game.state }; });
@@ -75,8 +75,16 @@ export async function driveTo(page, kind, tx, tz, opts = {}) {
       const ux = dx / d, uz = dz / d;
       if (kind === 'keyboard') {
         const want = new Set();
-        if (ux > 0.38) want.add('KeyD'); else if (ux < -0.38) want.add('KeyA');
-        if (uz < -0.38) want.add('KeyW'); else if (uz > 0.38) want.add('KeyS');
+        if (d > 2.5) {
+          if (ux > 0.38) want.add('KeyD'); else if (ux < -0.38) want.add('KeyA');
+          if (uz < -0.38) want.add('KeyW'); else if (uz > 0.38) want.add('KeyS');
+        } else {
+          // kurz vor dem Ziel: nur noch die Achse mit echtem Abstand, und in kurzen Tastendrücken (sonst schießt der Rover drüber)
+          const m = Math.min(0.3, stopR * 0.6);
+          if (dx > m) want.add('KeyD'); else if (dx < -m) want.add('KeyA');
+          if (dz < -m) want.add('KeyW'); else if (dz > m) want.add('KeyS');
+          if (tick++ % 2) want.clear();
+        }
         await setKeys(want);
       } else if (kind === 'mouse') {
         // weit weg: Vollgas; kurz vor dem Ziel den Zeiger nah an den Rover legen (langsam heranfahren)

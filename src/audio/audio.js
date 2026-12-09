@@ -266,6 +266,7 @@ export const audio = {
       const r = createRig(off);
       const w = clamp(num(s.world, 0) | 0, 0, 4);
       r.world = w;
+      let extra = null;
       if (s.kind === 'sfx' || s.kind === 'multi') {
         const player = new SfxPlayer(r);
         const events = s.kind === 'sfx' ? [{ name: s.name, opts: s.opts, at: 0 }] : (s.events || []).slice().sort((a, b) => a.at - b.at);
@@ -273,6 +274,7 @@ export const audio = {
       } else if (s.kind === 'music') {
         const m = new MusicPlayer(r, w, clamp(num(s.intensity, 0) | 0, 0, 2), 0, 0.05);
         m.schedule(seconds);
+        extra = { notes: m.notes };
       } else if (s.kind === 'ambient') {
         const a = new AmbientPlayer(r, w, 0, 0.05);
         a.schedule(seconds);
@@ -280,7 +282,7 @@ export const audio = {
         new LoopBank(r).set(s.name, { on: true, ...(s.params || {}) });
       }
       return new Promise((resolve, reject) => {
-        off.oncomplete = (e) => resolve(stats(e.renderedBuffer, !!s.samples));
+        off.oncomplete = (e) => resolve({ ...stats(e.renderedBuffer, !!s.samples), ...extra });
         const p = off.startRendering(); // ältere WebKit-Versionen liefern kein Promise, nur das Ereignis
         if (p && p.catch) p.catch(reject);
       });

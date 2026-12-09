@@ -372,6 +372,15 @@ const I = {
   },
 };
 
+// Jede Instrumentstimme zählt als ein Anschlag: daran lässt sich messen, wie dicht die Musik gerade ist.
+for (const k of Object.keys(I)) {
+  const f = I[k];
+  I[k] = (S, ...a) => {
+    S.notes++;
+    return f(S, ...a);
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Notation
 
@@ -855,6 +864,7 @@ export class MusicPlayer {
     this.world = world;
     const th = (this.th = THEMES[world]);
     this.level = level;
+    this.notes = 0;
     this.d = 60 / th.bpm / 4;
     this.endAt = Infinity;
 

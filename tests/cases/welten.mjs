@@ -89,12 +89,14 @@ export default [
     id: 'L3', name: 'Start-Erz der neuen Welt bricht in ≤ 1 s und ist wertvoll genug', long: true,
     async run(env) {
       const d = await env.longRun();
-      ok(d.arrivals.length === 4, `nur ${d.arrivals.length} Ankünfte`);
-      for (const a of d.arrivals) {
+      // erste Ankunft in jeder neuen Welt (die Rückkehr in Welt 1 nach dem Abspann zählt nicht)
+      const arr = [1, 2, 3, 4].map((w) => d.arrivals.find((a) => a.world === w));
+      ok(arr.every(Boolean), `Ankünfte nur in Welt ${d.arrivals.map((a) => a.world + 1).join(', ')}`);
+      for (const a of arr) {
         ok(a.breakTime <= 1, `Welt ${a.world + 1}: erstes Erz braucht ${a.breakTime.toFixed(2)} s (Bohrer ${a.drill})`);
         ok(a.valueA >= a.prevBest, `Welt ${a.world + 1}: Start-Erz ${a.valueA} < bestes Erz der Vorwelt ${a.prevBest}`);
       }
-      return d.arrivals.map((a) => `Welt ${a.world + 1}: ${a.breakTime.toFixed(2)} s, Wert ${a.valueA} ≥ ${a.prevBest}`).join(' · ');
+      return arr.map((a) => `Welt ${a.world + 1}: ${a.breakTime.toFixed(2)} s, Wert ${a.valueA} ≥ ${a.prevBest}`).join(' · ');
     },
   },
   {

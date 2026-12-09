@@ -17,6 +17,7 @@ const MEASURE = `window.__measure = async (spec, n = 1) => {
     const zcr = zc / (x.length / sr), bright = abs > 0 ? diff / abs : 0;
     acc.peak = Math.max(acc.peak, r.peak); acc.rms += r.rms / n; acc.zcr += zcr / n; acc.bright += bright / n; acc.dur += last / sr / n; acc.bad += r.nonFinite;
     acc.list.push(bright);
+    if (r.notes != null) acc.notes = r.notes;
   }
   return acc;
 };`;
@@ -108,7 +109,10 @@ export default [
       for (let w = 0; w < 5; w++) {
         const m = r.music[w];
         if (!m.every((x) => x.rms > 0.003)) prob.push(`Musik Welt ${w + 1} zu leise`);
-        if (!(m[2].rms > m[0].rms * 1.05 && m[1].rms >= m[0].rms * 0.98 && m[2].rms >= m[1].rms * 0.98)) prob.push(`Musik Welt ${w + 1}: Dichten nicht steigend (${m.map((x) => x.rms.toFixed(3)).join('/')})`);
+        // Dichte = gespielte Noten je Zeit; die dichteste Stufe darf dabei nicht leiser sein als die ruhigste
+        if (!(m[1].notes >= m[0].notes * 1.15 && m[2].notes >= m[1].notes * 1.15)) prob.push(`Musik Welt ${w + 1}: Dichten nicht steigend (${m.map((x) => x.notes).join('/')} Noten in 8 s)`);
+        if (!(m[2].rms >= m[0].rms * 0.95)) prob.push(`Musik Welt ${w + 1}: dichteste Stufe leiser als die ruhigste (${m.map((x) => x.rms.toFixed(3)).join('/')})`);
+        for (const [i, j] of [[0, 1], [1, 2]]) if (Math.max(rel(m[i].bright, m[j].bright), rel(m[i].zcr, m[j].zcr), rel(m[i].rms, m[j].rms)) < 0.02) prob.push(`Musik Welt ${w + 1}: Stufe ${i} klingt wie Stufe ${j}`);
         if (!(r.amb[w].rms > 0.0005)) prob.push(`Klangteppich Welt ${w + 1} stumm`);
         for (let v = w + 1; v < 5; v++) {
           if (Math.max(rel(m[1].bright, r.music[v][1].bright), rel(m[1].zcr, r.music[v][1].zcr), rel(m[1].rms, r.music[v][1].rms)) < 0.02) prob.push(`Musik Welt ${w + 1} ≈ Welt ${v + 1}`);
@@ -118,7 +122,7 @@ export default [
       ok(prob.length === 0, prob.join('\n'));
       const d = await env.longRun();
       ok([0, 1, 2].every((l) => d.intensity[l] > 0), `im Spiel benutzte Dichten: ${JSON.stringify(d.intensity)}`);
-      return `Pegel der drei Dichten je Welt: ${r.music.map((m) => m.map((x) => x.rms.toFixed(3)).join('<')).join(' · ')}; im Durchlauf wechselte die Dichte ${Object.values(d.intensity).reduce((a, b) => a + b, 0)}-mal`;
+      return `Noten in 8 s je Welt (ruhig<mittel<dicht): ${r.music.map((m) => m.map((x) => x.notes).join('<')).join(' · ')}; im Durchlauf wechselte die Dichte ${Object.values(d.intensity).reduce((a, b) => a + b, 0)}-mal`;
     },
   },
   {
