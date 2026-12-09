@@ -266,4 +266,13 @@ input[type=range] { flex: 1; height: 48px; min-height: 48px; accent-color: var(-
 #shop-buy svg { width: 1.1em; height: 1.1em; vertical-align: -0.18em; }
 #shop-buy small { font-size: 0.7em; opacity: 0.75; font-weight: 700; }
 #shop-buy.off { background: rgba(255, 255, 255, 0.1); color: #ffb0a4; box-shadow: none; }
+@media (orientation: portrait) { #shop { top: auto; bottom: calc(var(--sab) + 0.9em); } }
+/* Hinweis nach versehentlichem Kippen */
+#tilt { position: fixed; left: 50%; top: calc(var(--sat, 0px) + 8em); transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 0.5em; width: max-content; max-width: 94vw; padding: 0.5em 0.6em 0.5em 0.9em; font-size: 0.9em; animation: tiltIn 0.25s ease-out; }
+#tilt span { flex: 1 1 auto; line-height: 1.25; }
+#tilt .btn { width: auto; min-width: max-content; margin: 0; padding: 0.55em 0.9em; font-size: 0.95em; white-space: nowrap; }
+#tilt .x { background: none; border: 0; color: var(--dim); font-size: 1.3em; padding: 0.2em 0.45em; min-width: 2em; min-height: 2em; cursor: pointer; }
+@keyframes tiltIn { from { opacity: 0; transform: translate(-50%, -0.8em); } }
+.slot .btn.icon { flex: 0 0 auto; min-width: 3.2em; }
+.slot .btn.icon svg { width: 1.6em; height: 1.6em; }
 @media (orientation: landscape) and (max-height: 520px) { #shop { top: auto; bottom: calc(var(--sab) + 0.6em); left: calc(var(--sal) + 0.8em); transform: none; width: min(46vw, 20em); } }

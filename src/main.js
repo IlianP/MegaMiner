@@ -172,6 +172,34 @@ function boot() {
   window.addEventListener('orientationchange', () => setTimeout(onResize, 120));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
 
+  // Zweimal kurz hintereinander gekippt (hin und zurück) deutet auf ein Versehen: Vollbild anbieten, dort bleibt die Ausrichtung fest
+  const tilt = { last: 0, shown: 0, el: null, timer: 0 };
+  const hideTilt = () => { if (tilt.el) { tilt.el.remove(); tilt.el = null; } clearTimeout(tilt.timer); };
+  const showTilt = () => {
+    hideTilt(); tilt.shown++;
+    const el = tilt.el = document.createElement('div');
+    el.id = 'tilt'; el.className = 'panel';
+    el.innerHTML = `<span>${t('tiltHint')}</span><button class="btn primary" data-k="fs">${t('fullscreen')}</button><button class="x" data-k="off" aria-label="${t('tiltOff')}" title="${t('tiltOff')}">×</button>`;
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      const k = e.target.closest('[data-k]'); if (!k) return;
+      if (k.dataset.k === 'fs') { if (!document.fullscreenElement) app.toggleFullscreen(); } else { profile.settings.noTilt = true; saveProfile(profile); }
+      hideTilt();
+    });
+    document.body.appendChild(el);
+    tilt.timer = setTimeout(hideTilt, 7000);
+  };
+  const mqPortrait = window.matchMedia('(orientation: portrait)');
+  mqPortrait.addEventListener('change', () => {
+    const now = performance.now(), quick = now - tilt.last < 4500;
+    tilt.last = quick ? 0 : now;                    // nach einem Hin-und-Zurück beginnt die Zählung neu
+    if (!quick || game.state !== 'play' || app.paused) return;
+    if (!document.fullscreenEnabled || document.fullscreenElement || profile.settings.noTilt || tilt.shown >= 2) return;
+    showTilt();
+  });
+  document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) hideTilt(); });
+  if (new URLSearchParams(location.search).has('debug')) window.__tilt = showTilt;
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       audio.setPaused(true);
