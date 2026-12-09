@@ -22,7 +22,7 @@ const value = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i +
 const only = (value('--only') || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const live = value('--live') || process.env.MM_LIVE_URL || null;
 
-const groups = ['kern', 'welten', 'gefahr', 'steuerung', 'grafik', 'klang', 'technik'];
+const groups = ['kern', 'spielstand', 'welten', 'gefahr', 'steuerung', 'grafik', 'klang', 'technik'];
 let tests = [];
 for (const g of groups) {
   const mod = await import(`./cases/${g}.mjs`);

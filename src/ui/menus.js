@@ -4,6 +4,7 @@ import { WORLDS, DIFFICULTY } from '../config.js';
 import { t, L, getLang } from '../i18n.js';
 import { iconSvg } from '../icons.js';
 import { fmt } from '../util.js';
+import { slotInfos, activeSlot, setActiveSlot, lockSaves, exportSlot, importSlot, clearProfile } from '../save.js';
 
 export const css = (c) => '#' + c.toString(16).padStart(6, '0');
 
@@ -88,8 +89,73 @@ export class Menus {
         <button class="btn ghost" data-a="settings">${t('settings')}</button>
         ${has ? `<button class="btn ghost" data-a="new">${t('newGame')}</button>` : ''}
       </div>
+      <div class="row"><button class="btn ghost" data-a="saves">${t('saves')}</button></div>
       <div class="title-hint">${t(hint)}</div>
     </div>`);
+  }
+
+  saves(msg = '') {
+    const infos = slotInfos(), cur = activeSlot();
+    const time = (s) => { const m = Math.floor(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`; };
+    const cards = infos.map((f, i) => `<div class="slot${i === cur ? ' sel' : ''}">
+        <div class="slot-head"><b>${t('slot')} ${i + 1}</b><small>${i === cur ? t('slotActive') : ''}</small></div>
+        ${f ? `<div class="slot-info"><span>${t('worldsOpen', f.world + 1)}${f.ngPlus ? ` · NG+${f.ngPlus}` : ''}</span><span>${t('playTime')} ${time(f.time)}</span><span>${t('coinsN', fmt(f.coins))} · ${t('drillLv', f.drill)} · ${iconSvg('relic')} ${f.relics}/15</span></div>`
+          : `<div class="slot-info"><span>${t('slotEmpty')}</span></div>`}
+        <div class="row">
+          ${i === cur ? '' : `<button class="btn ghost" data-a="slot-load" data-s="${i}">${f ? t('slotLoad') : t('slotNew')}</button>`}
+          ${f ? `<button class="btn ghost" data-a="slot-export" data-s="${i}">${t('slotExport')}</button>` : ''}
+          <button class="btn ghost" data-a="slot-import" data-s="${i}" data-full="${f ? 1 : 0}">${t('slotImport')}</button>
+          ${f ? `<button class="btn ghost" data-a="slot-delete" data-s="${i}">${t('slotDelete')}</button>` : ''}
+        </div>
+      </div>`).join('');
+    this._show('saves', `<div class="card wide">
+      <h2>${t('saves')}</h2>
+      <p class="note">${msg || t('savesInfo')}</p>
+      <div class="slots">${cards}</div>
+      <input type="file" id="slot-file" accept=".json,application/json" hidden>
+      <div class="row" style="margin-top:1em"><button class="btn primary" data-a="back">${t('close')}</button></div>
+    </div>`);
+  }
+
+  // Zweiter Tipp bestätigt Löschen oder Überschreiben
+  _confirm(b, key) {
+    if (b.dataset.sure) return true;
+    b.dataset.sure = '1'; b.textContent = t(key); b.classList.add('warn');
+    return false;
+  }
+
+  _slotAction(b) {
+    const app = this.app, s = +b.dataset.s, cur = activeSlot();
+    switch (b.dataset.a) {
+      case 'slot-load': lockSaves(); setActiveSlot(s); location.reload(); break;
+      case 'slot-export': {
+        const text = exportSlot(s); if (!text) break;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+        a.download = `megaminer-spielstand-${s + 1}.json`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        break;
+      }
+      case 'slot-import': {
+        if (b.dataset.full === '1' && !this._confirm(b, 'slotOverwriteAsk')) break;
+        const inp = document.getElementById('slot-file');
+        inp.onchange = async () => {
+          const file = inp.files && inp.files[0]; if (!file) return;
+          const good = importSlot(s, await file.text());
+          if (good && s === cur) { lockSaves(); location.reload(); return; }
+          this.saves(t(good ? 'importOk' : 'importBad'));
+        };
+        inp.value = ''; inp.click();
+        break;
+      }
+      case 'slot-delete':
+        if (!this._confirm(b, 'slotDeleteAsk')) break;
+        clearProfile(s);
+        if (s === cur) { lockSaves(); location.reload(); } else this.saves();
+        break;
+      default: break;
+    }
   }
 
   pause() {
@@ -137,7 +203,9 @@ export class Menus {
     const seg = b.closest('.seg');
     if (seg) { this._set(seg.dataset.set, b.dataset.v, seg); return; }
     if (b.dataset.w !== undefined) { const w = +b.dataset.w; this.close(); app.travel.go(w, null); return; }
+    if (b.dataset.a && b.dataset.a.startsWith('slot-')) { this._slotAction(b); return; }
     switch (b.dataset.a) {
+      case 'saves': this.saves(); break;
       case 'play': app.startGame(); break;
       case 'resume': app.resume(); break;
       case 'settings': this.settings(); break;
@@ -179,7 +247,7 @@ export class Menus {
   // Ansicht nach einem Sprachwechsel neu aufbauen
   _again() {
     const k = this.kind;
-    if (k === 'title') this.title(); else if (k === 'pause') this.pause(); else if (k === 'settings') this.settings(); else if (k === 'map') this.worldMap();
+    if (k === 'title') this.title(); else if (k === 'pause') this.pause(); else if (k === 'settings') this.settings(); else if (k === 'map') this.worldMap(); else if (k === 'saves') this.saves();
   }
 
   _focusables() { return [...this.el.querySelectorAll('button:not([disabled]), input')]; }

@@ -207,3 +207,15 @@ input[type=range] { flex: 1; height: 48px; min-height: 48px; accent-color: var(-
 }
 @media (hover: none) { #turbo-key { display: none; } }
 @media (prefers-reduced-motion: reduce) { #travel .lines { animation: none; } }
+
+/* Spielstände */
+.slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 0.7em; margin: 0.6em 0; }
+.slot { padding: 0.8em; border-radius: 1em; border: 2px solid var(--line); background: rgba(255, 255, 255, 0.05); }
+.slot.sel { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 210, 58, 0.25); }
+.slot-head { display: flex; justify-content: space-between; align-items: baseline; }
+.slot-head small { color: var(--gold); font-weight: 800; }
+.slot-info { display: flex; flex-direction: column; gap: 0.15em; margin: 0.4em 0 0.6em; font-size: 0.9em; color: #dfe8f5; }
+.slot .row { flex-wrap: wrap; gap: 0.4em; }
+.slot .row { flex-direction: row; }
+.slot .btn { font-size: 0.82em; padding-inline: 0.5em; flex: 1 1 0; width: auto; min-width: 0; }
+.btn.warn { background: #c8402f; color: #fff; }

@@ -101,6 +101,7 @@ export default [
         await __mm.run(30);
         __mm.autopilot(false);
         const s = app.profile.settings; s.difficulty = 'hard'; s.music = 0.3; s.sfx = 0.55; s.quality = 'med'; app.applySettings();
+        app.setPaused(true); // sonst zahlt der Rover bis zum Neuladen weiter an einem Kauffeld
         game.save();
         const p = game.profile;
         return { coins: p.coins, levels: { ...p.levels }, modules: p.modules.slice(), world: game.worldIndex, quest: game.qi, settings: { ...p.settings } };
